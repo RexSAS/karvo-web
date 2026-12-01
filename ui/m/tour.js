@@ -54,6 +54,13 @@ export function runTour(setTab) {
   show();
 }
 
+/** Once, on first open (and once for those who already had the app): Karvo is one person's work, iPhone untested. */
+export function openSoloNote(onDone) {
+  const { el, close } = openSheet(`<div class="m-start">${[`<h3>${esc(t('soloTitle'))}</h3>`, `<p>${esc(t('soloBody'))}</p>`].map((h, i) => up(h, i + 1)).join('')}
+    <div class="btns up" style="--d:320ms"><button class="btn primary" data-ok>${esc(t('soloOk'))}</button></div></div>`, { onClose: onDone });
+  el.querySelector('[data-ok]').onclick = close;
+}
+
 export function openWelcome(onTour) {
   const { el, close } = openSheet(`<div class="m-start">${KEVIN}${[`<h3>${esc(t('welcomeTitle'))}</h3>`, `<p>${esc(t('welcomeBody'))}</p>`].map((h, i) => up(h, i + 6)).join('')}
     <div class="btns up" style="--d:640ms"><button class="btn" data-skip>${esc(t('tourSkip'))}</button><button class="btn primary" data-tour>${esc(t('welcomeTour'))}</button></div></div>`);

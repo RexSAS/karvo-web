@@ -17,7 +17,7 @@ import { badgeProgress, badgeToAnnounce, badgeMark } from '../../domain/badges.j
 import { seasonOf } from '../../domain/seasons.js';
 import { seasonWelcome } from '../../domain/stats.js';
 import { renderSettings, APP_VERSION } from './settings.js';
-import { startScreen, runTour, openWelcome, openWhatsNew } from './tour.js';
+import { startScreen, runTour, openWelcome, openWhatsNew, openSoloNote } from './tour.js';
 import { reminderState, snooze, recordBackup, recordSync } from './backup.js';
 import { startLinks } from './links.js';
 import { t, setLang } from './i18n.js';
@@ -200,8 +200,13 @@ export async function startIphone() {
   // Once per version: welcome (fresh app) or What's new (after an update), then the version is remembered.
   const start = startScreen(state.meta.seenVersion, APP_VERSION, state.snapshot.lessons.length > 0);
   await saveMeta({ ...state.meta, seenVersion: APP_VERSION });
-  if (start === 'welcome') openWelcome(() => actions.tour());
-  if (start === 'whatsNew') openWhatsNew('Karvo');
+  // The one-person note comes first, once; the welcome or What's new follows when it's closed (without holding up the rest).
+  const greet = () => {
+    if (start === 'welcome') openWelcome(() => actions.tour());
+    if (start === 'whatsNew') openWhatsNew('Karvo');
+  };
+  if (state.meta.soloNoteSeen) greet();
+  else { await saveMeta({ ...state.meta, soloNoteSeen: true }); openSoloNote(greet); }
   // First open in a new season: last season in one line. Always remember this season, so it shows once.
   const season = seasonOf(today(), state.snapshot.seasonStartMonth);
   const welcome = seasonWelcome(state.snapshot.lessons, today(), state.snapshot.seasonStartMonth, state.meta.welcomedSeason);
