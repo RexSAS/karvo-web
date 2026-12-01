@@ -166,6 +166,7 @@ export async function startIphone() {
   document.body.className = 'm';
   try {
     state.store = await openStore();
+    navigator.storage?.persist?.().catch(() => {}); // ask iOS not to clear the lessons when the iPhone runs low on space
     state.meta = (await state.store.loadKey('meta')) ?? { startedAt: new Date().toISOString(), lang: (navigator.language || '').startsWith('it') ? 'it' : 'en' };
     await state.store.saveKey('meta', state.meta).catch(() => {}); // a full iPhone must still open (and offer Back up now)
     state.source = await createLocalSource(state.store);
