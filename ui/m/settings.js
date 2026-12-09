@@ -11,7 +11,7 @@ import { planImport } from '../../domain/importPlan.js';
 import { parseLessonsCsv } from '../../domain/csv.js';
 import { payOf } from '../../domain/rates.js';
 
-export const APP_VERSION = 'web-15';
+export const APP_VERSION = 'web-16';
 const PRIVACY_URL = 'https://github.com/RexSAS/Karvo/blob/main/PRIVACY.md';
 
 export function renderSettings(view, state, actions) {

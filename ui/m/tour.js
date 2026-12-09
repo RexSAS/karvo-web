@@ -39,16 +39,19 @@ export function runTour(setTab, onEnd = () => {}) {
   const hole = el.querySelector('.hole');
   let i = 0;
   const end = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); onEnd(); };
-  const show = () => {
+  const show = async () => {
     const step = TOUR[i];
     if (!step) return end();
     setTab(step.tab);
     const target = document.querySelector(step.sel);
     target?.scrollIntoView({ block: 'center' });
+    // Wait for the target's own entrance (the + slides up 14px as the app opens), or the ring lands where it was.
+    await Promise.all(target?.getAnimations().map(a => a.finished.catch(() => {})) ?? []);
     const r = target?.getBoundingClientRect();
     const low = r && r.top + r.height / 2 > innerHeight / 2;
     // The same hole moves from target to target (CSS transition); with no target it shrinks to the centre.
-    Object.assign(hole.style, r ? { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` }
+    Object.assign(hole.style, r ? { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px`,
+      borderRadius: getComputedStyle(target).borderRadius === '50%' ? '50%' : '16px' }
       : { left: '50%', top: '50%', width: '0px', height: '0px' });
     el.querySelector('.tip').outerHTML = `<div class="tip ${low ? 'top' : 'bottom'}" role="dialog" aria-live="polite"><small>${i + 1}/${TOUR.length}</small><h3>${esc(t(step.title))}</h3><p>${esc(t(step.body))}</p>
       <div class="btns"><button class="btn" data-skip>${esc(t('tourSkip'))}</button><button class="btn primary" data-next>${esc(t(i === TOUR.length - 1 ? 'tourDone' : 'tourNext'))}</button></div></div>`;
