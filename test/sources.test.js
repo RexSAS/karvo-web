@@ -27,6 +27,14 @@ test('demo: markPaid and markUnpaid change a whole month', async () => {
   assert.ok(last(src).lessons.filter(l => l.date.startsWith(month)).every(l => l.paidOn === '2026-11-07'));
 });
 
+test('demo: selected lessons are deleted or moved to a rate together', async () => {
+  const src = createDemoSource(), [a, b, c] = last(src).lessons;
+  await src.setLessonsRate([a.id, b.id], 2);
+  assert.deepEqual(last(src).lessons.filter(l => [a.id, b.id, c.id].includes(l.id)).map(l => l.rateId), [2, 2, c.rateId]);
+  await src.deleteLessons([a.id, b.id]);
+  assert.deepEqual(last(src).lessons.filter(l => [a.id, b.id, c.id].includes(l.id)).map(l => l.id), [c.id]);
+});
+
 test('backup: lesson edits are refused', async () => {
   const src = await createBackupSource(fakeStore());
   assert.equal(src.canEdit, false);

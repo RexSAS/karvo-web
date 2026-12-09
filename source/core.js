@@ -52,6 +52,9 @@ export function createSource({ status, canEdit, initial, store = null, strict = 
     addLesson: edit((ls, l) => [...ls, { ...l, id: nextId(ls) }]),
     updateLesson: edit((ls, l) => ls.map(x => x.id === l.id ? l : x)),
     deleteLesson: edit((ls, id) => ls.filter(x => x.id !== id)),
+    // Selected lessons on the iPhone: one save for all of them.
+    deleteLessons: edit((ls, ids) => ls.filter(x => !ids.includes(x.id))),
+    setLessonsRate: edit((ls, ids, rateId) => ls.map(x => ids.includes(x.id) ? { ...x, rateId } : x)),
     markPaid: edit((ls, month, paidOn) => markPaid(ls, month, paidOn)),
     markUnpaid: edit((ls, month) => markUnpaid(ls, month)),
     // Rates: same rules as the phone (domain/rates.js); a refused edit throws with the reason.

@@ -6,9 +6,12 @@ import { pickTextFile } from '../files.js';
 import { esc } from '../html.js';
 import { reportFormHtml, wireReport, showMyReports } from '../report.js';
 import { openSheet } from './sheet.js';
-import { t, getLang, locale } from './i18n.js';
+import { t, tn, getLang, locale } from './i18n.js';
+import { planImport } from '../../domain/importPlan.js';
+import { parseLessonsCsv } from '../../domain/csv.js';
+import { payOf } from '../../domain/rates.js';
 
-export const APP_VERSION = 'web-14';
+export const APP_VERSION = 'web-15';
 const PRIVACY_URL = 'https://github.com/RexSAS/Karvo/blob/main/PRIVACY.md';
 
 export function renderSettings(view, state, actions) {
@@ -23,6 +26,8 @@ export function renderSettings(view, state, actions) {
       <select class="m-input" id="ms-season">${months.map((m, i) => `<option value="${i + 1}" ${i + 1 === seasonStartMonth ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
       <label class="m-field" for="ms-lang">${esc(t('language'))}</label>
       <select class="m-input" id="ms-lang"><option value="en" ${getLang() === 'en' ? 'selected' : ''}>English</option><option value="it" ${getLang() === 'it' ? 'selected' : ''}>Italiano</option></select>
+      <label class="m-field" for="ms-theme">${esc(t('theme'))}</label>
+      <select class="m-input" id="ms-theme"><option value="night" ${state.meta.theme !== 'classic' ? 'selected' : ''}>Alpine Night</option><option value="classic" ${state.meta.theme === 'classic' ? 'selected' : ''}>${esc(t('themeClassic'))}</option></select>
     </div>
     <div class="m-card"><h2>${esc(t('backup'))}</h2>
       <div>${esc(last ? t('lastBackup', r.days) : t('lastBackupNever'))}</div>
@@ -40,12 +45,26 @@ export function renderSettings(view, state, actions) {
   wireRates($('[data-rates]'), { getSnapshot: () => state.snapshot, source: state.source, t, open: openSheet, onError: () => actions.flash(t('saveFailed'), true) });
   $('#ms-season').onchange = e => state.source.setSeasonStart(Number(e.target.value)).catch(() => actions.flash(t('saveFailed'), true));
   $('#ms-lang').onchange = e => actions.setLang(e.target.value);
+  $('#ms-theme').onchange = e => actions.setTheme(e.target.value);
   $('[data-backup]').onclick = async () => { if (await actions.backupNow()) actions.flash(t('backupDone')); };
   $('[data-import]').onclick = async () => {
     const text = await pickTextFile();
     if (text == null) return;
-    try { const { added, skipped } = await state.source.importCsv(text); actions.flash(t('imported', added, skipped)); }
-    catch (e) { actions.flash(e.message, true); }
+    // As on Android: say what the file adds before anything changes.
+    let plan;
+    try { plan = planImport(state.snapshot.lessons, parseLessonsCsv(text, payOf(state.snapshot).idOfTitle)); }
+    catch (e) { return actions.flash(e.line ? t('importInvalid', e.line) : e.message, true); }
+    const { toAdd, skipped } = plan;
+    if (!toAdd.length) return actions.flash(skipped ? tn('importNothingNew', skipped) : t('importEmpty'), !skipped);
+    const sh = openSheet(`<div><h3>${esc(t('importPreviewTitle'))}</h3><p>${esc(tn('importPreviewAdd', toAdd.length))}</p>
+      ${skipped ? `<p class="m-note">${esc(tn('importPreviewSkipped', skipped))}</p>` : ''}
+      <div class="btns"><button class="btn" data-cancel>${esc(t('cancel'))}</button><button class="btn primary" data-ok>${esc(t('importButton'))}</button></div></div>`);
+    sh.el.querySelector('[data-cancel]').onclick = sh.close;
+    sh.el.querySelector('[data-ok]').onclick = async () => {
+      sh.close();
+      try { const { added, skipped: sk } = await state.source.importCsv(text); actions.flash(t('imported', added, sk)); }
+      catch (e) { actions.flash(e.message, true); }
+    };
   };
   $('[data-tour]').onclick = () => actions.tour();
   $('[data-report]').onclick = () => { const s = openSheet(reportFormHtml(t)); wireReport(s.el, t, `${APP_VERSION} iPhone`, s.close); };

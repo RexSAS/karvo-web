@@ -19,24 +19,29 @@ export function startScreen(seenVersion, current, hasLessons) {
 /** Steps: the tab they live on, the element they point at, and their texts. */
 export const TOUR = [
   { tab: 'lessons', sel: '.m-fab', title: 'tourAddTitle', body: 'tourAddBody' },
+  { tab: 'lessons', sel: '[data-search]', title: 'tourSearchTitle', body: 'tourSearchBody' },
   { tab: 'lessons', sel: '.m-events', title: 'tourEventsTitle', body: 'tourEventsBody' },
-  { tab: 'overview', sel: '.m-tabs [data-tab="overview"]', title: 'tourOverviewTitle', body: 'tourOverviewBody' },
+  { tab: 'overview', sel: '[data-season-pick]', title: 'tourSeasonTitle', body: 'tourSeasonBody' },
+  { tab: 'overview', sel: '.m-badge-slot', title: 'tourBadgesTitle', body: 'tourBadgesBody' },
+  { tab: 'overview', sel: '.m-donut', title: 'tourStudentsTitle', body: 'tourStudentsBody' },
   { tab: 'settings', sel: '[data-rates]', title: 'tourSettingsTitle', body: 'tourSettingsBody' },
   { tab: 'settings', sel: '.m-view [data-backup]', title: 'tourBackupTitle', body: 'tourBackupBody' },
   { tab: 'settings', sel: '.m-view [data-links]', title: 'tourPcTitle', body: 'tourPcBody' },
+  { tab: 'settings', sel: '.m-view [data-report]', title: 'tourReportTitle', body: 'tourReportBody' },
 ];
 
-/** Dims the app except the step's element; Next / Skip. `setTab` switches the app to the step's tab. */
-export function runTour(setTab) {
+/** Dims the app except the step's element; Next / Skip. `setTab` switches the app to the step's tab; onEnd runs when it closes. */
+export function runTour(setTab, onEnd = () => {}) {
   const el = document.createElement('div');
   el.className = 'm-tour';
   el.innerHTML = '<div class="hole"></div><div class="tip"></div>';
   document.body.append(el);
   const hole = el.querySelector('.hole');
   let i = 0;
+  const end = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); onEnd(); };
   const show = () => {
     const step = TOUR[i];
-    if (!step) { el.classList.add('out'); return setTimeout(() => el.remove(), 200); }
+    if (!step) return end();
     setTab(step.tab);
     const target = document.querySelector(step.sel);
     target?.scrollIntoView({ block: 'center' });
@@ -47,7 +52,6 @@ export function runTour(setTab) {
       : { left: '50%', top: '50%', width: '0px', height: '0px' });
     el.querySelector('.tip').outerHTML = `<div class="tip ${low ? 'top' : 'bottom'}" role="dialog" aria-live="polite"><small>${i + 1}/${TOUR.length}</small><h3>${esc(t(step.title))}</h3><p>${esc(t(step.body))}</p>
       <div class="btns"><button class="btn" data-skip>${esc(t('tourSkip'))}</button><button class="btn primary" data-next>${esc(t(i === TOUR.length - 1 ? 'tourDone' : 'tourNext'))}</button></div></div>`;
-    const end = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); };
     el.querySelector('[data-skip]').onclick = end;
     el.querySelector('[data-next]').onclick = () => { i++; show(); };
   };

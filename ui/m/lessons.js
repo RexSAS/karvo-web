@@ -1,58 +1,127 @@
-// Lessons tab: months newest first with their hours, search, and the add/edit/delete sheet.
-import { payOf, rateTest } from '../../domain/rates.js';
-import { rateMarkHtml, rateFlagsHtml, readRateFlag, rateChipsHtml, filterButtonHtml } from '../rates.js';
+// Lessons tab: the season's months newest first with their hours, search and filters, selecting, and the add/edit/delete sheet.
+import { payOf, rateTest, rateCss } from '../../domain/rates.js';
+import { seasonOf, seasonLabel } from '../../domain/seasons.js';
+import { lessonsInScope } from './overview.js';
+import { rateMarkHtml, rateFlagsHtml, readRateFlag, rateChipsHtml } from '../rates.js';
 import { formatHours, monthOf, today } from '../../domain/dates.js';
 import { validateLesson, parseDurationField } from '../../domain/validate.js';
-import { students, filterLessons } from '../../domain/stats.js';
+import { filterLessons } from '../../domain/stats.js';
+import { paidStatus } from '../../domain/paid.js';
 import { upcomingDays, MAX_EVENT } from '../../domain/events.js';
 import { esc } from '../html.js';
 import { openSheet } from './sheet.js';
-import { t, locale } from './i18n.js';
+import { t, tn, locale } from './i18n.js';
 
 const monthTitle = m => new Date(m + '-15').toLocaleString(locale(), { month: 'long', year: 'numeric' });
 const dayTitle = d => new Date(d + 'T12:00').toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-export function renderLessons(view, { snapshot, search, rateFilter, filtersOpen }, actions) {
-  const pay = payOf(snapshot), onRate = pay.rates.length > 1 ? rateTest(pay, rateFilter) : null;
-  const list = filterLessons(snapshot.lessons, search, null, onRate)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+
+
+// Set when a hold or a swipe ends: the click the browser sends after it must not also open or tick the lesson.
+// Outside renderLessons because selecting redraws the list between the hold and that click.
+let swallow = false;
+const swallowNext = () => { swallow = true; setTimeout(() => { swallow = false; }, 400); };
+
+export function renderLessons(view, state, actions) {
+  const { snapshot, search, searchOpen, rateFilter, paidFilter, selected } = state;
+  const pay = payOf(snapshot), onRate = pay.rates.length > 1 ? rateTest(pay, rateFilter) : null, scope = lessonsInScope(state);
+  const list = filterLessons(scope, search, paidFilter, onRate).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   const months = [...new Set(list.map(l => monthOf(l.date)))];
-  // With 2+ rates, one chip per rate under the search: its lessons only.
-  const chips = rateChipsHtml(pay, onRate ? rateFilter : null, id => filterLessons(snapshot.lessons, search, null, rateTest(pay, id)).length);
+  // Each chip counts what it would show with the rest of the search and filters.
+  const paidChip = (v, mark) => `<button type="button" class="chip ${v ? 'paid' : 'unpaid'}" data-paid="${v}" aria-pressed="${paidFilter === v}">${mark}${esc(t(v ? 'filterPaid' : 'filterUnpaid'))}<span class="n">${filterLessons(scope, search, v, onRate).length}</span></button>`;
+  const chips = paidChip(false, '<i class="dot"></i>') + paidChip(true, CHECK)
+    + rateChipsHtml(pay, onRate ? rateFilter : null, id => filterLessons(scope, search, paidFilter, rateTest(pay, id)).length);
+  const active = (paidFilter != null) + (onRate ? 1 : 0);
   const soon = upcomingDays(snapshot.events, today(), 3);
   const when = n => (n === 0 ? t('today') : n === 1 ? t('tomorrow') : t('inDays', n));
-  const eventsCard = search.trim() || onRate ? '' : `<div class="m-card m-events"><div class="m-events-head"><h2>${esc(t('events'))}</h2><button class="btn small" data-event-new>${esc(t('addEvent'))}</button></div>
+  const eventsCard = search.trim() || active || selected ? '' : `<div class="m-card m-events"><div class="m-events-head"><h2>${esc(t('events'))}</h2><button class="btn small" data-event-new>${esc(t('addEvent'))}</button></div>
     ${soon.length ? soon.map(d => d.events.map((e, i) => `<button class="m-event-row" data-event="${e.id}"><span class="d">${i ? '' : esc(when(d.inDays))}</span><span>${esc(e.text)}</span></button>`).join('')).join('')
       : `<p class="m-note">${esc(t('noEventsSoon'))}</p>`}</div>`;
-  // With 2+ rates a filter button sits by the search; the rate chips open under it.
-  view.innerHTML = `<div class="m-searchrow"><input class="m-search" type="search" placeholder="${esc(t('search'))}" value="${esc(search)}" aria-label="${esc(t('search'))}">${chips ? filterButtonHtml(filtersOpen, onRate ? 1 : 0, t('filters')) : ''}</div>${chips && filtersOpen ? `<div class="chips m-chips">${chips}</div>` : ''}${eventsCard}
+  // Selecting (hold a lesson): a bar with the count, Change rate (2+ rates) and Delete replaces the search; every lesson shows its rate's dot.
+  const top = selected
+    ? `<div class="m-selbar"><button class="m-icon" data-sel-cancel aria-label="${esc(t('cancel'))}">✕</button><strong>${esc(t('selectedCount', selected.size))}</strong>
+      ${pay.rates.length > 1 ? `<button class="btn small" data-sel-rate ${selected.size ? '' : 'disabled'}>${esc(t('changeRate'))}</button>` : ''}
+      <button class="btn small danger" data-sel-del ${selected.size ? '' : 'disabled'}>${esc(t('delete'))}</button></div>`
+    // Searching (the magnifier in the header): the field, then the Not paid / Paid chips and the rate chips, as on Android.
+    : `${searchOpen ? `<div class="m-searchrow"><input class="m-search" type="search" placeholder="${esc(t('search'))}" value="${esc(search)}" aria-label="${esc(t('search'))}"></div>
+      <div class="chips m-chips">${chips}</div>` : ''}${eventsCard}`;
+  const dot = l => { const r = pay.rateOf(l); return r ? `<span class="rate-dot" style="background:${rateCss(r.color)}" role="img" aria-label="${esc(r.title)}"></span>` : ''; };
+  let lastSeason = null;
+  view.innerHTML = `${top}
     ${months.length ? months.map(m => {
-      const ls = list.filter(l => monthOf(l.date) === m);
-      return `<div class="m-month"><span>${esc(monthTitle(m))}</span><span>${formatHours(ls.reduce((s, l) => s + l.durationMinutes, 0))}</span></div>
-        ${ls.map(l => `<button class="m-row" data-id="${l.id}"><span class="who">${esc(l.student)}</span><span class="dur">${rateMarkHtml(pay, l)}${formatHours(l.durationMinutes)}</span>
+      const ls = list.filter(l => monthOf(l.date) === m), y = seasonOf(m + '-01', snapshot.seasonStartMonth);
+      // Lifetime: a divider where a season begins.
+      const divider = state.lifetime && y.startYear !== lastSeason ? `<div class="m-divider">${esc(t('season', seasonLabel(y)))}</div>` : '';
+      lastSeason = y.startYear;
+      return `${divider}<div class="m-month"><span>${esc(monthTitle(m))}</span><span>${formatHours(ls.reduce((s, l) => s + l.durationMinutes, 0))}</span></div>
+        ${ls.map(l => `<button class="m-row ${selected ? 'selecting' : ''}" data-id="${l.id}" ${selected ? `aria-pressed="${selected.has(l.id)}"` : ''}>${selected ? `<span class="tick">${CHECK}</span>` : ''}<span class="who">${esc(l.student)}</span><span class="dur">${selected ? dot(l) : rateMarkHtml(pay, l)}${formatHours(l.durationMinutes)}</span>
           <span class="when">${esc(dayTitle(l.date))}</span>${l.notes ? `<span class="note">${esc(l.notes)}</span>` : ''}</button>`).join('')}`;
     }).join('') : snapshot.lessons.length ? `<div class="m-empty">${esc(t('noResults'))}</div>`
       // No lessons at all: Kevin asleep in the snow (the SVG carries its own small animation).
       : `<div class="m-empty"><img class="kevin" src="img/kevin-sleepy.svg" alt="" width="200" height="193">${esc(t('noLessons'))}</div>`}`;
   const input = view.querySelector('.m-search');
-  input.oninput = () => actions.setSearch(input.value);
+  if (input) input.oninput = () => actions.setSearch(input.value);
+  // The count of lessons shown sits under the title, as on Android.
+  document.querySelector('.m-head .m-sub').textContent = list.length ? tn('lessonCount', list.length) : '';
+  const byId = id => snapshot.lessons.find(l => l.id === Number(id));
+  // Hold a lesson to start selecting; swipe one left to right to delete it. A finished gesture swallows the click after it.
+  let g = null;
+  view.ontouchstart = e => {
+    const row = e.target.closest('.m-row'); if (!row || selected) { g = null; return; }
+    const p = e.touches[0];
+    g = { row, x: p.clientX, y: p.clientY, dx: 0, swiping: false, hold: setTimeout(() => { g = null; swallow = true; navigator.vibrate?.(10); actions.select(Number(row.dataset.id)); }, 500) };
+  };
+  view.ontouchmove = e => {
+    if (!g) return;
+    const p = e.touches[0], dx = p.clientX - g.x, dy = p.clientY - g.y;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearTimeout(g.hold);
+    if (!g.swiping && dx > 12 && dx > Math.abs(dy) * 1.5) g.swiping = true;
+    if (!g.swiping) { if (Math.abs(dy) > 10) g = null; return; }
+    g.dx = Math.max(0, dx);
+    g.row.style.transform = `translateX(${g.dx}px)`;
+    g.row.classList.toggle('m-swipe-del', g.dx > g.row.offsetWidth * .35);
+  };
+  view.ontouchend = view.ontouchcancel = () => {
+    if (swallow) swallowNext(); // a hold just ended: drop its click, but not a later tap
+    if (!g) return;
+    clearTimeout(g.hold);
+    const { row, dx, swiping } = g; g = null;
+    if (!swiping) return;
+    swallowNext();
+    const del = dx > row.offsetWidth * .35;
+    row.style.transition = 'transform .2s'; row.style.transform = '';
+    setTimeout(() => { row.style.transition = ''; row.classList.remove('m-swipe-del'); }, 200);
+    if (del) actions.deleteLessons([Number(row.dataset.id)]).catch(() => alert(t('saveFailed')));
+  };
+  view.oncontextmenu = e => { if (e.target.closest('.m-row')) e.preventDefault(); };
   view.onclick = e => {
-    if (e.target.closest('[data-filters]')) return actions.toggleFilters();
+    if (swallow) { swallow = false; return; }
+    const p = e.target.closest('[data-paid]');
+    if (p) { const v = p.dataset.paid === 'true'; return actions.setPaidFilter(paidFilter === v ? null : v); }
     const r = e.target.closest('[data-rate-filter]');
     if (r) { const id = Number(r.dataset.rateFilter); return actions.setRateFilter(onRate && rateFilter === id ? null : id); }
+    if (e.target.closest('[data-sel-cancel]')) return actions.select(null);
+    if (e.target.closest('[data-sel-del]')) return actions.deleteSelected();
+    if (e.target.closest('[data-sel-rate]')) return actions.rateSelected();
     const n = e.target.closest('[data-event],[data-event-new]');
     if (n) return actions.editEvent(n.dataset.event ? Number(n.dataset.event) : null);
-    const b = e.target.closest('.m-row'); if (b) actions.edit(snapshot.lessons.find(l => l.id === Number(b.dataset.id)));
+    const b = e.target.closest('.m-row');
+    if (b) selected ? actions.select(Number(b.dataset.id)) : actions.edit(byId(b.dataset.id));
   };
 }
 
-/** Add or edit one lesson; onSave/onDelete return promises (the sheet stays open with the error if they fail). */
-export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete }) {
+export const DEFAULT_PICKS = [60, 90, 120, 180], MAX_PICKS = 5;
+
+/** Add or edit one lesson; onSave/onDelete return promises (the sheet stays open with the error if they fail).
+ *  picks: the hour shortcuts (minutes); onPicks(list) saves them after + or holding one to delete it. */
+export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete, picks = DEFAULT_PICKS, onPicks = () => {}, lessons = [] }) {
   const s = openSheet(`<form novalidate>
     <h3>${esc(t(lesson ? 'editLesson' : 'newLesson'))}</h3>
-    <label for="ml-date">${esc(t('date'))}</label><input type="date" id="ml-date" value="${esc(lesson?.date ?? today())}">
+    <label for="ml-date">${esc(t('date'))}</label><input type="date" id="ml-date" value="${esc(lesson?.date ?? today())}"><p class="m-note gold" data-paid-note hidden></p>
     <label for="ml-student">${esc(t('student'))}</label><input id="ml-student" list="ml-names" autocomplete="off" autocapitalize="words" value="${esc(lesson?.student ?? '')}">
     <datalist id="ml-names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="m-picks" role="group" aria-label="${esc(t('hourShortcuts'))}"></div>
     <div class="two">
       <div><label for="ml-h">${esc(t('hours'))}</label><input id="ml-h" type="number" inputmode="numeric" min="0" max="24" value="${lesson ? Math.floor(lesson.durationMinutes / 60) : 1}"></div>
       <div><label for="ml-m">${esc(t('minutes'))}</label><input id="ml-m" type="number" inputmode="numeric" min="0" max="59" step="5" value="${lesson ? lesson.durationMinutes % 60 : 0}"></div>
@@ -68,6 +137,46 @@ export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete })
   const $ = q => s.el.querySelector(q), err = $('.err');
   const run = async fn => { try { await fn(); s.close(); } catch (e) { err.textContent = e.message; } };
   $('[data-cancel]').onclick = s.close;
+  // As on Android: an unpaid lesson going into a month already marked paid makes that month unpaid again; say so.
+  const paidNote = () => {
+    const d = $('#ml-date').value, m = d && monthOf(d), others = lessons.filter(l => monthOf(l.date) === m && l.id !== lesson?.id);
+    const show = !lesson?.paidOn && others.length > 0 && paidStatus(others) === 'PAID';
+    $('[data-paid-note]').hidden = !show;
+    if (show) $('[data-paid-note]').textContent = t('paidMonthNote', monthTitle(m));
+  };
+  paidNote();
+  $('#ml-date').addEventListener('change', paidNote);
+  // Hour shortcuts: tap one to fill hours and minutes; + keeps what's in the fields as a new one; hold one to delete it.
+  const fields = () => parseDurationField($('#ml-h').value) * 60 + parseDurationField($('#ml-m').value);
+  const drawPicks = () => {
+    const cur = fields();
+    $('.m-picks').innerHTML = picks.map(p => `<button type="button" class="chip" data-pick="${p}" aria-pressed="${p === cur}">${formatHours(p)}</button>`).join('')
+      + (picks.length < MAX_PICKS ? `<button type="button" class="chip" data-pick-add aria-label="${esc(t('addShortcut'))}" title="${esc(t('addShortcut'))}">+</button>` : '');
+  };
+  drawPicks();
+  $('#ml-h').oninput = $('#ml-m').oninput = drawPicks;
+  let hold = null, held = false;
+  $('.m-picks').ontouchstart = e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    held = false;
+    hold = setTimeout(() => {
+      held = true; navigator.vibrate?.(10);
+      if (confirm(t('deleteShortcut', formatHours(Number(b.dataset.pick))))) { picks = picks.filter(p => p !== Number(b.dataset.pick)); onPicks(picks); drawPicks(); }
+    }, 500);
+  };
+  $('.m-picks').ontouchmove = $('.m-picks').ontouchend = () => clearTimeout(hold);
+  $('.m-picks').oncontextmenu = e => e.preventDefault();
+  $('.m-picks').onclick = e => {
+    if (held) { held = false; return; }
+    const b = e.target.closest('[data-pick]');
+    if (b) { const v = Number(b.dataset.pick); $('#ml-h').value = Math.floor(v / 60); $('#ml-m').value = v % 60; drawPicks(); return; }
+    if (e.target.closest('[data-pick-add]')) {
+      const v = fields();
+      if (!(v > 0 && v <= 24 * 60)) { err.textContent = t('shortcutInvalid'); return; }
+      if (!picks.includes(v)) { picks = [...picks, v]; onPicks(picks); }
+      err.textContent = ''; drawPicks();
+    }
+  };
   $('[data-del]')?.addEventListener('click', () => { if (confirm(t('deleteConfirm'))) run(() => onDelete(lesson.id)); });
   $('form').onsubmit = e => {
     e.preventDefault();
