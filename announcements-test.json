@@ -1,0 +1,9 @@
+[
+  {
+    "id": "hello-test-2026-12-14",
+    "title": { "en": "Hello from Kevin", "it": "Ciao da Kevin" },
+    "text": { "en": "This is a test announcement: only Karvo Test sees it.", "it": "Questo è un annuncio di prova: lo vede solo Karvo Test." },
+    "button": { "en": "Open the site", "it": "Apri il sito", "url": "https://karvo.rxsas.it" },
+    "notify": true
+  }
+]
