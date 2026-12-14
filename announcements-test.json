@@ -1,5 +1,17 @@
 [
   {
+  "id": "hola-2026-12-14",
+  "title": {
+    "en": "HOla",
+    "it": "Ciao toria"
+  },
+  "text": {
+    "en": "good night",
+    "it": "Buona notte Toria"
+  },
+  "kevin": "sleepy"
+},
+  {
     "id": "hello-test-2026-12-14",
     "title": { "en": "Hello from Kevin", "it": "Ciao da Kevin" },
     "text": { "en": "This is a test announcement: only Karvo Test sees it.", "it": "Questo è un annuncio di prova: lo vede solo Karvo Test." },
