@@ -1,21 +1,49 @@
 [
   {
-  "id": "hola-2026-12-14",
-  "title": {
-    "en": "HOla",
-    "it": "Ciao toria"
+    "id": "big-test-2026-12-14",
+    "title": {
+      "en": "Karvo 4.0 is here",
+      "it": "È arrivata Karvo 4.0"
+    },
+    "text": {
+      "en": "A test of the big page: it opens once when Karvo starts.\nAthletes, races and standings are waiting for you.",
+      "it": "Una prova della pagina grande: si apre una volta quando Karvo parte.\nAtleti, gare e classifiche ti aspettano."
+    },
+    "button": {
+      "en": "Read more",
+      "it": "Scopri di più",
+      "url": "https://karvo.rxsas.it"
+    },
+    "big": true,
+    "kevin": "athletes"
   },
-  "text": {
-    "en": "good night",
-    "it": "Buona notte Toria"
+  {
+    "id": "hola-2026-12-14",
+    "title": {
+      "en": "HOla",
+      "it": "Ciao toria"
+    },
+    "text": {
+      "en": "good night",
+      "it": "Buona notte Toria"
+    },
+    "kevin": "sleepy"
   },
-  "kevin": "sleepy"
-},
   {
     "id": "hello-test-2026-12-14",
-    "title": { "en": "Hello from Kevin", "it": "Ciao da Kevin" },
-    "text": { "en": "This is a test announcement: only Karvo Test sees it.", "it": "Questo è un annuncio di prova: lo vede solo Karvo Test." },
-    "button": { "en": "Open the site", "it": "Apri il sito", "url": "https://karvo.rxsas.it" },
+    "title": {
+      "en": "Hello from Kevin",
+      "it": "Ciao da Kevin"
+    },
+    "text": {
+      "en": "This is a test announcement: only Karvo Test sees it.",
+      "it": "Questo è un annuncio di prova: lo vede solo Karvo Test."
+    },
+    "button": {
+      "en": "Open the site",
+      "it": "Apri il sito",
+      "url": "https://karvo.rxsas.it"
+    },
     "notify": true
   }
 ]
