@@ -1,1 +1,19 @@
-[]
+[
+  {
+    "id": "athletes-on-pc-2026-12-17",
+    "title": {
+      "en": "Your athletes, now on the PC",
+      "it": "I tuoi atleti, ora anche sul PC"
+    },
+    "text": {
+      "en": "Karvo Web has a new Athletes view: sessions, monthly attendance, statistics and videos, all on the big screen.\nLink your phone and tap Athletes view at the top.",
+      "it": "Su Karvo Web c'è la nuova vista Atleti: sessioni, presenze mese per mese, statistiche e video, tutto sul grande schermo.\nCollega il telefono e premi Athletes view in alto."
+    },
+    "button": {
+      "en": "Open Karvo Web",
+      "it": "Apri Karvo Web",
+      "url": "https://karvo.rxsas.it/"
+    },
+    "kevin": "athletes"
+  }
+]
