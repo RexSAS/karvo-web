@@ -27,6 +27,8 @@ import { openEventDialog } from './ui/eventDialog.js';
 import { showPhoneScreen } from './ui/phone.js';
 import { openStudent } from './ui/student.js';
 import { students } from './domain/stats.js';
+import { renderRacers } from './ui/racers.js';
+import { paintRidges } from './ui/ridges.js';
 
 const APP_VERSION = 'web-2';
 const $ = id => document.getElementById(id);
@@ -36,6 +38,7 @@ const RELAY = /^ws:\/\/localhost(:\d+)?$/.test(params.get('relay') ?? '') ? para
 
 const state = {
   source: null, unsub: null, snapshot: emptySnapshot(), view: monthOf(today()), selDay: null, showMoney: false, search: '', paidFilter: null, rateFilter: null, filtersOpen: false,
+  trainer: localStorage.getItem('karvo.trainer') === '1', // instructor or trainer view, kept on this PC
   store: null, backup: null, conn: null, pairing: null, link: { paired: false, state: 'offline', peerName: '', phoneNewer: false },
 };
 
@@ -53,6 +56,8 @@ export const actions = {
       onDelete: eid => state.source.deleteEvent(eid) });
   },
   openStudent(key) { openStudent(key, state, actions); },
+  selectRacer(id) { state.racerId = id; render(); },
+  toggleTrainer() { state.trainer = !state.trainer; localStorage.setItem('karvo.trainer', state.trainer ? '1' : ''); render(); },
   setStatsLifetime(on) { state.statsLifetime = on; render(); },
   toggleMoney() {
     state.showMoney = !state.showMoney;
@@ -98,10 +103,16 @@ const panels = [['lessons', renderLessons], ['calendar', renderCalendar], ['over
 function render() {
   const { source, snapshot } = state;
   renderBanner($('banner'), { status: source.status, syncedAt: snapshot.syncedAt, storageError: source.storageError, link: state.link });
-  const empty = source.status === 'backup' && snapshot.lessons.length === 0;
+  // The trainer view needs the phone's Racers (on in its Settings); without them the switch hides and the instructor view shows.
+  const trainer = state.trainer && !!snapshot.racers;
+  $('trainer-btn').hidden = !snapshot.racers;
+  $('trainer-btn').setAttribute('aria-pressed', trainer);
+  const empty = source.status === 'backup' && snapshot.lessons.length === 0 && !trainer;
   $('empty').hidden = !empty;
   $('app').hidden = empty;
+  $('app').classList.toggle('trainer', trainer);
   if (empty) renderEmpty($('empty'), { paired: state.link.paired, linkPhone: actions.linkPhone, importCsv: () => actions.importCsv().catch(e => alert(e.message)) });
+  else if (trainer) renderRacers({ list: $('r-sessions'), attendance: $('r-attendance'), months: $('r-months'), stats: $('r-stats'), racer: $('r-racer') }, state, actions);
   else panels.forEach(([id, fn]) => fn($(id), state, actions));
   paintMoney(state.showMoney);
 }
@@ -186,7 +197,9 @@ async function boot() {
 if (await boot() !== 'phone') startPcUi();
 
 function startPcUi() {
+paintRidges($('ridges'));
 addEventListener('resize', render);
+$('trainer-btn').onclick = actions.toggleTrainer;
 $('settings-btn').onclick = () => openSettings(state.source, () => state.snapshot,
   params.has('demo') ? null : { paired: state.link.paired, peerName: state.link.peerName, unlink: actions.unlink, linkPhone: actions.linkPhone },
   params.has('demo') || !state.store ? null : { store: state.store, canRestore: state.source.status === 'backup' },
@@ -197,7 +210,7 @@ fillStatementOnPrint(() => state);
 
 // Keyboard: N adds a lesson, ← → change month, / searches. Not while typing or with a dialog open (Esc closes those).
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select') || document.querySelector('dialog[open]') || $('app').hidden) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select') || document.querySelector('dialog[open]') || $('app').hidden || $('app').classList.contains('trainer')) return;
   const go = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (go) actions.setView(addMonths(state.view, go));
   else if (e.key.toLowerCase() === 'n' && state.source.canEdit) actions.add();

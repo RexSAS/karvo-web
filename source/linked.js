@@ -19,7 +19,8 @@ export function createLinkedSource(connection, store, { initial = null, timeoutM
       const { lessons, rateCents, seasonStartMonth, timeZoneId, events = [] } = msg; // a 3.1 phone sends no events
       // A phone from before 3.8 sends one rateCents and no rates: ratesOf makes it one default rate.
       oldPhone = !Array.isArray(msg.rates);
-      snapshot = { lessons, rates: ratesOf(msg), rateCents, seasonStartMonth, timeZoneId, events, syncedAt: new Date().toISOString() };
+      // racers: only while Racers is on in the phone's Settings (read-only here); a phone without it sends none.
+      snapshot = { lessons, rates: ratesOf(msg), rateCents, seasonStartMonth, timeZoneId, events, racers: msg.racers ?? null, syncedAt: new Date().toISOString() };
       subs.forEach(fn => fn(snapshot));
       try { await store?.save(snapshot); src.storageError = false; } catch { src.storageError = true; }
     } else if (msg.t === 'ack') {
@@ -63,6 +64,8 @@ export function createLinkedSource(connection, store, { initial = null, timeoutM
     updateEvent: event => command('updateEvent', { event }),
     deleteEvent: id => command('deleteEvent', { id }),
     importCsv: async text => command('importLessons', { lessons: parseLessonsCsv(text, payOf(snapshot ?? {}).idOfTitle) }),
+    // A piece of a racer video (link/videoStream.js): read-only, streamed, never saved on the PC.
+    videoChunk: (id, offset, length) => command('videoChunk', { id, offset, length }),
     restoreAll: (lessons, events = []) => command('restoreAll', { lessons, events: events.map(({ date, text }) => ({ date, text })) }),
   });
 }

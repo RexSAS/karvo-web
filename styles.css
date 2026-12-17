@@ -19,7 +19,9 @@
 @font-face { font-family: Jost; src: url(fonts/jost.woff2) format("woff2"); font-weight: 300 600; font-display: swap; }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--ridges) bottom / 100% 200px no-repeat, var(--sky); background-color: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--sky); background-color: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* The PC's ranges (ui/ridges.js): drawn at the phone's size, never stretched, behind everything */
+#ridges { position: fixed; left: 0; bottom: 0; z-index: -1; line-height: 0; pointer-events: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .45; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -42,7 +44,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   100% { stroke-dasharray: 0 1; stroke-dashoffset: -1; opacity: 0; } }
 @keyframes sp-sun { from { transform: translateY(11px); opacity: 0; } 40% { opacity: 1; } }
 /* As the splash leaves (body.ready), the first screen rises in, one part after the other. */
-.ready header, .ready .card, .ready .m-head, .ready .m-view, .ready .m-tabs, .ready .m-fab { animation: up var(--t-long) calc(var(--n, 0) * 60ms) var(--ease) both; }
+.ready header, .ready .card, .ready .m-head, .ready .m-view, .ready .m-tabs, .ready .m-fab { animation: up var(--t-long) calc(var(--n, 0) * 60ms) var(--ease) backwards; } /* backwards: hidden until its turn, then nothing left behind (a held transform kept the glass from blurring what changed behind it) */
+/* The glass cards slide in by `top`, not a transform: a transform unpins their window-fixed background (the blurred mountains
+   showed in the wrong place until the slide ended). */
+.ready .card { position: relative; animation-name: up-top; }
+@keyframes up-top { from { opacity: 0; top: 14px; } }
 #lessons, .m-view { --n: 1; } #calendar, .m-tabs { --n: 2; } #overview, .m-fab { --n: 3; } #stats { --n: 4; }
 
 /* Header and banner */
@@ -59,7 +65,11 @@ header h1 { font: 600 22px/1 var(--disp); margin: 0; letter-spacing: -.01em; }
 
 /* Layout: the page never scrolls, only the inside of each section */
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr) minmax(200px, 32%); gap: 16px; padding: 0 24px 20px; }
-.card { background: var(--glass); border: 1px solid #FFFFFF1F; border-radius: 24px; padding: 18px; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+/* Alpine Glass: clear glass, the scene behind blurred (a breath of night so it stays dark), with a fine light edge. The blur
+   is painted, not live: the sky and the blurred ranges (--ridges-glass, ui/ridges.js) pinned to the window, so they line up
+   with the scene behind. 72px = the copy's padding (3 x the blur). */
+.card { background: linear-gradient(#050A1A2E, #050A1A2E), var(--ridges-glass, linear-gradient(#0000, #0000)) left -72px bottom -72px no-repeat, var(--sky);
+  background-attachment: scroll, fixed, fixed, fixed; border: 1px solid #FFFFFF1C; border-radius: 24px; padding: 18px; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 10px; font-weight: 600; flex: none; }
 .scroll { flex: 1; min-height: 0; overflow: auto; }
 #stats { grid-column: 1 / -1; }
@@ -116,6 +126,124 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minma
 .chip.paid[aria-pressed="true"] { background: var(--primary-c); border-color: var(--primary); color: var(--primary); box-shadow: 0 0 16px #8CCBFF40; }
 .chip.paid[aria-pressed="true"] .n { background: var(--primary); color: var(--on-primary); }
 @media (prefers-reduced-motion: reduce) { .l-search, .l-search > svg, .chip { transition: none; } .chip:active { transform: none; } }
+
+/* Trainer view (ui/racers.js), as Android's Racers page: sessions on the left, statistics on the right */
+/* Like Android's Setup pill on the Racers page: icon and words; gold while the Racers view is on */
+.pill-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; background: var(--s4); border: 1px solid var(--line); color: var(--muted); font-weight: 500; }
+.pill-btn svg { width: 18px; height: 18px; }
+.pill-btn:hover { background: var(--s5); color: var(--ink); }
+#trainer-btn[aria-pressed="true"] { background: var(--gold-c); border-color: var(--gold); color: var(--gold); }
+main:not(.trainer) > .trainer, main.trainer > :not(.trainer) { display: none; }
+main.trainer { grid-template-columns: 340px minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr) minmax(250px, 40%); }
+#r-sessions { grid-row: 1 / -1; }
+#r-racer { grid-column: 2; grid-row: 1; }
+#r-stats { grid-column: 3; grid-row: 1; }
+#r-attendance { grid-column: 2; grid-row: 2; }
+#r-months { grid-column: 3; grid-row: 2; }
+/* Sessions per month: a stacked bar per month, split by discipline (the Disciplines ring's colors) */
+.r-bars { flex: 1; min-height: 0; display: flex; gap: 4px; align-items: stretch; padding-top: 6px; }
+.r-bars > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.r-bars .stack { flex: 1; width: 100%; max-width: 22px; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+.r-bars .stack i { display: block; border-radius: 3px; margin-top: 2px; }
+.r-bars b { font-size: 11px; font-weight: 500; color: var(--ink); text-align: center; padding-bottom: 2px; }
+.r-bars span { font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+.r-head { display: flex; align-items: center; gap: 12px; flex: none; }
+.r-head h2 { margin: 0; }
+.r-head h3 { margin: 0; font: 500 19px/1.2 var(--disp); }
+.r-head .sub { color: var(--muted); font-size: 12px; }
+/* Everyone at a glance: one card per racer */
+.r-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-content: start; padding: 2px; }
+.r-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; text-align: left; border-radius: 16px; background: #FFFFFF08; border: 1px solid var(--line);
+  transition: background var(--t-short) var(--ease), border-color var(--t-short) var(--ease), transform var(--t-short) var(--ease); }
+.r-card:hover { background: #F4C06A12; border-color: #F4C06A80; transform: translateY(-2px); }
+.r-card b { font: 500 16px/1.2 var(--disp); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-card small { color: var(--muted); font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-pct { font: 600 28px/1.1 var(--disp); color: var(--gold); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.r-dots { display: flex; gap: 4px; margin-top: 8px; }
+.r-dots i { width: 10px; height: 10px; border-radius: 3px; } .r-dots i.in { background: #5FD38A; } .r-dots i.out { background: #FF7A7A; }
+@media (prefers-reduced-motion: reduce) { .r-card { transition: none; } .r-card:hover { transform: none; } }
+/* The picked racer: its numbers, its disciplines, its sessions side by side */
+.r-athlete { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; }
+.r-athlete > .r-keys { grid-column: 1 / -1; margin-bottom: 0; }
+.r-athlete .r-donut { gap: 14px; }
+.r-athlete .r-donut svg { width: 112px; height: 112px; }
+.r-athlete > div { min-height: 0; }
+.r-sess .r-row::before { display: none; }
+.r-sess .r-row { padding-left: 12px; }
+.r-sess { display: flex; flex-direction: column; }
+.r-athlete h4 { margin: 14px 0 6px; }
+/* The picked racer's line in the attendance grid */
+.r-grid { position: relative; }
+.r-band { position: absolute; left: 0; right: 0; height: 34px; border-radius: 10px; background: #F4C06A1F; pointer-events: none; }
+.r-names button.on { color: var(--gold); }
+.card h4, dialog .r-donut + h4 { margin: 20px 0 6px; font-size: 13px; font-weight: 600; }
+.r-list { margin: 0 -6px; }
+/* A session: an open row with a gold stripe on the left, hairlines between; not confirmed, a dashed ghost */
+.r-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px 10px 18px; border-bottom: 1px solid #F2F5FB14; border-radius: 0; }
+.r-row::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--gold); }
+.r-row:hover { background: #F4C06A12; border-radius: 12px; }
+.r-row > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.r-row small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-row b { font-weight: 400; font-size: 15px; }
+.r-row em { font-style: normal; font-weight: 500; font-size: 13px; }
+.r-row.planned { margin: 4px 0; border: 1.5px dashed #F4C06A8C; border-radius: 12px; }
+.r-row.planned::before { display: none; }
+.r-row.planned > * { opacity: .6; }
+dialog .r-row::before { display: none; }
+dialog .r-row { padding-left: 12px; }
+.gold { color: var(--gold); } .absent { color: #FF7A7A; }
+.r-mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; }
+.r-mark.in { color: #5FD38A; background: #5FD38A26; } .r-mark.out { color: #FF7A7A; background: #FF7A7A26; }
+/* Key numbers: a gold line on the left */
+.r-keys { display: flex; gap: 10px; margin: 14px 0 8px; }
+.r-key { flex: 1; display: flex; flex-direction: column; padding-left: 10px; border-left: 3px solid var(--gold); border-radius: 2px; }
+.r-key b { font: 600 28px/1.2 var(--disp); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.r-key span { color: var(--muted); font-size: 12px; }
+.r-donut { display: flex; align-items: center; gap: 20px; padding: 8px 0; max-width: 520px; }
+.r-donut svg { flex: none; }
+.r-donut .c1 { font: 600 22px var(--disp); fill: var(--ink); }
+.r-donut .c2 { font-size: 11px; fill: var(--muted); }
+.r-donut .leg div { grid-template-columns: 10px 1fr auto; padding: 5px 0; }
+.r-donut .leg i { border-radius: 50%; }
+/* Attendance: names | cells scrolling sideways together | totals, in fixed columns so the lines line up */
+.r-grid { display: grid; grid-template-columns: fit-content(140px) minmax(0, 1fr) 52px; padding: 8px 0; }
+.r-grid > div > * { height: 34px; display: flex; align-items: center; }
+.r-grid > div > :first-child { height: 26px; }
+.r-names button { width: 100%; padding: 0 44px 0 4px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 10px 0 0 10px; }
+.r-tot button { width: 100%; justify-content: flex-end; gap: 2px; color: var(--gold); font-weight: 500; border-radius: 0 10px 10px 0; }
+.r-tot svg { width: 18px; height: 18px; color: var(--muted); }
+.r-names button:hover, .r-tot button:hover { color: var(--gold); }
+.r-cells { overflow-x: auto; scrollbar-width: thin; --l: #000; --r: #000; mask-image: linear-gradient(90deg, var(--l), #000 36px, #000 calc(100% - 36px), var(--r)); }
+.r-cells.more-l { --l: transparent; } .r-cells.more-r { --r: transparent; }
+.r-cells > div { gap: 6px; width: max-content; cursor: pointer; }
+.r-cells .d { width: 34px; justify-content: center; color: var(--muted); font-size: 11px; letter-spacing: .06em; }
+/* A month: a ring filled by the share of its sessions, the count inside (gold at all of them) */
+.r-cells i { width: 34px; flex: none; display: flex; align-items: center; justify-content: center; }
+.r-cells svg { width: 30px; height: 30px; }
+.r-cells circle { fill: none; stroke: #FFFFFF14; stroke-width: 3; }
+.r-cells circle.on { stroke: var(--primary); stroke-linecap: round; } .r-cells circle.all { stroke: var(--gold); stroke-linecap: round; }
+.r-cells text { font: 500 11px var(--disp); fill: var(--ink); text-anchor: middle; }
+
+/* Racer videos (ui/racers.js) and their player (ui/video.js) */
+.r-vrow { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+.r-video { flex: none; width: 112px; aspect-ratio: 3 / 4; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 0; padding: 10px; border-radius: 14px; text-align: left;
+  background: linear-gradient(#1A245000, #0A1030CC), linear-gradient(135deg, var(--s5), var(--primary-c)); border: 1px solid var(--line); position: relative;
+  transition: border-color var(--t-short) var(--ease), transform var(--t-short) var(--ease); }
+.r-video svg { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -24px 0 0 -17px; color: var(--ink); opacity: .85; }
+.r-video span { font-size: 13px; font-weight: 500; } .r-video small { color: var(--muted); font-size: 11px; }
+.r-video:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-2px); }
+.r-vnote { margin-bottom: 8px; }
+dialog.player { width: min(1100px, calc(100vw - 48px)); padding: 16px 20px; }
+.p-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.p-stage { margin-top: 10px; border-radius: 14px; background: #000; overflow: hidden; display: grid; place-items: center; min-height: 300px; }
+.p-stage video { display: block; width: 100%; max-height: calc(100vh - 190px); background: #000; outline: 0; }
+.p-load { width: min(360px, 80%); display: grid; gap: 10px; text-align: center; color: var(--muted); }
+.p-load.err { color: var(--error); } .p-load.err .p-bar { display: none; }
+.p-bar { height: 6px; border-radius: 3px; background: var(--s5); overflow: hidden; }
+.p-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width var(--t-short) var(--ease); }
+.p-tools { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.p-tools .btn.gold { background: var(--gold-c); color: var(--gold); border: 1px solid var(--gold); }
+@media (prefers-reduced-motion: reduce) { .r-video, .p-bar i { transition: none; } .r-video:hover:not(:disabled) { transform: none; } }
 
 /* Print: only the lesson statement (ui/statement.js): a formal letterhead in Karvo's night blue and gold */
 #print { display: none; }
@@ -661,3 +789,4 @@ body.m:not(.classic) .m-toast button { color: #1E6CB3; }
 .m-head button, .m-head select { -webkit-tap-highlight-color: transparent; }
 .m-head button:focus, .m-head button:focus-visible, .m-head select:focus, .m-head select:focus-visible { outline: none; }
 .m-search:focus, .m-search:focus-visible { outline: none; }
+.p-tools kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin: 0 2px; border-radius: 6px; border: 1px solid var(--line); border-bottom-width: 2px; color: var(--muted); font: 600 12px/1 var(--disp); }
