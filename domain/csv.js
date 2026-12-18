@@ -13,13 +13,13 @@ export const durationHoursText = minutes => String(Math.round(minutes * 100 / 60
 export const csvFileName = today => `karvo-lessons-${today}.csv`;
 export const csvFileBytes = csv => new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(csv)]);
 
-const field = v => /[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
+export const csvField = v => /[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 
 /** rateTitle names each lesson's rate (pay(...).titleOf): rate ids differ between devices, titles don't. */
 export function lessonsToCsv(lessons, rateTitle = () => '') {
   const rows = [...lessons].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id).map(l =>
     [l.date, l.student, String(l.durationMinutes), durationHoursText(l.durationMinutes), l.notes ?? '', l.paidOn ?? '', rateTitle(l)]
-      .map(field).join(','));
+      .map(csvField).join(','));
   return [CSV_HEADER, ...rows].map(r => r + '\r\n').join('');
 }
 
@@ -32,7 +32,7 @@ const isDate = s => {
 /** All-or-nothing: any invalid record throws BackupFormatError. Returned lessons have no id. rateId turns a rate
  *  title into the rate's id; files from before rates (and unknown titles) give null, the default rate. */
 export function parseLessonsCsv(text, rateId = () => null) {
-  const records = tokenize(text.replace(/^﻿/, ''));
+  const records = csvTables(text)[0];
   const header = records[0]?.fields.join(',');
   const count = header === CSV_HEADER ? 7 : header === HEADER_V2 ? 6 : header === HEADER_V1 ? 5 : 0;
   if (!count) throw new BackupFormatError(1, 'Not a Karvo file');
@@ -47,6 +47,14 @@ export function parseLessonsCsv(text, rateId = () => null) {
     if (paidOn && !isDate(paidOn)) throw new BackupFormatError(line, `Invalid paid date "${paidOn}"`);
     return { date, student, durationMinutes: minutes, notes: notesText.trim() || null, paidOn: paidOn || null, rateId: rate ? rateId(rate) : null };
   });
+}
+
+/** The file's tables, as Android CsvImporter: runs of records split at blank lines (the lessons first; with Athletes,
+ *  its tables follow, see domain/racersCsv.js). */
+export function csvTables(text) {
+  const tables = [[]];
+  tokenize(text.replace(/^﻿/, '')).forEach(r => { if (r.fields.length === 1 && r.fields[0] === '') tables.push([]); else tables.at(-1).push(r); });
+  return tables.filter((t, i) => i === 0 || t.length);
 }
 
 /** RFC 4180: quoted fields may hold commas, doubled quotes and line breaks; CRLF, CR or LF end a record. */

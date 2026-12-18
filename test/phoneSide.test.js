@@ -97,6 +97,8 @@ test('commands apply in order, acks in order, and every linked PC gets the snaps
   createPhoneLink({ pairing: { roomId: 'b', secret: 's', pcName: 'B' }, source, text, connect: () => b });
   for (const c of [a, b]) { c.emit('state', 'connected'); c.emit('peer', { name: 'X' }); }
   await tick();
+  assert.equal(syncs, 0); // connected is not yet a copy
+  a.emit('message', { t: 'backupStored' });
   assert.equal(syncs, 1);
   a.emit('message', { t: 'command', id: 1, op: 'addLesson', args: { lesson: lesson() } });
   a.emit('message', { t: 'command', id: 2, op: 'markPaid', args: { month: '2026-01', paidOn: '2026-02-01' } });
@@ -124,7 +126,7 @@ test('the first snapshot goes out even though the connection announces the PC be
   c.emit('peer', { name: 'PC' });       // link/connection.js emits 'peer' first…
   c.emit('state', 'connected'); await tick(); // …then 'connected'
   assert.equal(c.sent.filter(m => m.t === 'snapshot').length, 1);
-  assert.equal(syncs, 1);
+  assert.equal(syncs, 0);
 });
 
 const slowStore = () => ({ async load() { return null; }, async save() { await new Promise(r => setTimeout(r, 20)); }, async remove() {} });
@@ -155,4 +157,27 @@ test('restore checks the latest data, not a stale copy', async () => {
   assert.equal(a.sent.find(m => m.t === 'ack' && m.id === 9).ok, false);
   let now; source.subscribe(s => { now = s; })();
   assert.deepEqual(now.lessons.map(l => l.student), ['Typed now']);
+});
+
+test('the PC gets the Athletes while they are on, and the videos streamed by piece', async () => {
+  const racers = { on: true, squad: [{ id: 1, name: 'Sara', birthYear: 2011, notes: '', section: '' }], disciplines: [], videos: [{ id: 3, racerId: 1, trainingId: 1, takenAt: 5, type: 'video/mp4' }],
+    sessions: [{ id: 1, date: '2026-12-10', place: 'X', discipline: '', notes: 'private', confirmed: true, present: [1] }] };
+  const source = createSource({ status: 'phone', canEdit: true, initial: { ...data(), racers }, store: fakeStore(), strict: true });
+  const c = fakeConnection();
+  createPhoneLink({ pairing: { roomId: 'r', secret: 's', pcName: 'PC' }, source, text, connect: () => c,
+    videoChunk: async (id, offset, length) => id === 3 ? { size: 10, data: btoa('x'.repeat(Math.min(length, 10 - offset))) } : null });
+  c.emit('state', 'connected'); await tick();
+  const snap = c.sent.findLast(m => m.t === 'snapshot');
+  assert.deepEqual(snap.racers.videos, [{ id: 3, racerId: 1, trainingId: 1, takenAt: 5 }]);
+  assert.equal(snap.racers.sessions[0].notes, undefined);
+  c.emit('message', { t: 'command', id: 7, op: 'videoChunk', args: { id: 3, offset: 0, length: 4 } });
+  c.emit('message', { t: 'command', id: 8, op: 'videoChunk', args: { id: 9, offset: 0, length: 4 } });
+  c.emit('message', { t: 'command', id: 9, op: 'videoChunk', args: { id: 3, offset: 0, length: 1 << 30 } });
+  await tick();
+  const acks = Object.fromEntries(c.sent.filter(m => m.t === 'ack').map(a => [a.id, a]));
+  assert.deepEqual(acks[7].result, { size: 10, data: btoa('xxxx') });
+  assert.equal(acks[8].error, 'athVideoGone');
+  assert.equal(acks[9].error, 'invalidData');
+  await source.apply(d => ({ ...d, racers: { ...d.racers, on: false } })); await tick();
+  assert.equal(c.sent.findLast(m => m.t === 'snapshot').racers, undefined);
 });

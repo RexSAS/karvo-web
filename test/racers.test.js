@@ -36,3 +36,23 @@ test('monthly counts: each racer per month, oldest month first, with the session
   assert.equal(all.length, 11);
   assert.equal(all.at(-1)[0], '2027-10');
 });
+
+test('iPhone Athletes: status, saving, attendance, sections, defaults, PC copy', async () => {
+  const { sessionStatus, savedSession, racerAttendance, bySection, disciplineLabel, emptyRacers, racersForPc, nextId } = await import('../domain/racers.js');
+  assert.equal(sessionStatus({ date: '2026-12-18', confirmed: false }, '2026-12-17'), 'planned');
+  assert.equal(sessionStatus({ date: '2026-12-17', confirmed: false }, '2026-12-17'), 'confirm');
+  assert.equal(sessionStatus({ date: '2026-12-10', confirmed: true }, '2026-12-17'), 'held');
+  assert.deepEqual(savedSession({ date: '2026-12-20', present: [1] }, '2026-12-17', [1]).present, []);
+  const s = savedSession({ date: '2026-12-17', place: ' Bormio ', present: [1, 1, 9] }, '2026-12-17', [1, 2]);
+  assert.deepEqual([s.confirmed, s.place, s.present], [true, 'Bormio', [1]]);
+  const a = racerAttendance(1, held(racers));
+  assert.deepEqual([a.attended, a.missed, a.pct], [2, 1, 67]);
+  assert.deepEqual(bySection([{ name: 'b', section: 'U14' }, { name: 'a' }, { name: 'c', section: 'Masters' }]).map(([k, rs]) => [k, rs.map(r => r.name)]),
+    [['', ['a']], ['Masters', ['c']], ['U14', ['b']]]);
+  assert.equal(disciplineLabel('Gigante', 'en'), 'Giant slalom');
+  assert.equal(disciplineLabel('My drill', 'it'), 'My drill');
+  assert.equal(emptyRacers('it').disciplines[3], 'Gigante');
+  assert.equal(racersForPc({ ...emptyRacers('en'), on: false }), undefined);
+  assert.deepEqual(Object.keys(racersForPc(emptyRacers('en'))), ['squad', 'disciplines', 'sessions', 'videos']);
+  assert.equal(nextId([{ id: 3 }, { id: 7 }]), 8);
+});

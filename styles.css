@@ -426,7 +426,6 @@ body.m { overflow: hidden; background: var(--bg); }
 .m-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 500; color: var(--muted); border-radius: 999px; }
 .m-tabs button svg { width: 56px; height: 28px; padding: 3px 17px; border-radius: 999px; }
 .m-tabs button[aria-current="page"] { color: var(--primary); }
-.m-tabs button[aria-current="page"] svg { background: #8CCBFF29; }
 .m-fab { display: grid; place-items: center; padding: 0; position: fixed; right: 20px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%;
 .m-fab svg { width: 22px; height: 22px; }
   background: var(--gold); color: var(--on-gold); font-size: 30px; line-height: 1; box-shadow: 0 0 22px #F4C06A66; z-index: 2; }
@@ -719,8 +718,133 @@ body.m.classic .m-tabs { background: var(--s2); border-color: var(--line); }
     --gold: #8A5A00; --on-gold: #FFFFFF; --gold-c: #FFDDB0; --ink: #1D1B20; --muted: #49454F; --outline: #79747E; --line: #CAC4D0; --error: #B3261E; }
   body.m.classic .m-card, body.m.classic .m-row, body.m.classic .m-tiles > div { border-color: var(--line); box-shadow: 0 1px 2px #0000001A; }
   body.m.classic .m-tabs { background: #F3EDF7F5; border-color: var(--line); box-shadow: 0 4px 16px #0000001F; }
-  body.m.classic .m-tabs button[aria-current="page"] svg { background: var(--primary-c); }
 }
+/* Alpine Glass (the default look, Settings → Theme), as on Android 4.0: frosted glass over the sky and the ridges (the
+   scene behind blurred, tinted night blue, a bright top edge), and lists lying open on the sky as a trail. */
+body.m.glass .m-card, body.m.glass .m-tiles > div, body.m.glass .m-tabs, body.m.glass .m-selbar, body.m.glass .m-sheet > form, body.m.glass .m-sheet > div {
+  background: #0E16405C; -webkit-backdrop-filter: blur(28px) saturate(1.25); backdrop-filter: blur(28px) saturate(1.25);
+  border: 1px solid #FFFFFF29; border-bottom-color: #FFFFFF0F; box-shadow: none; }
+body.m.glass .m-sheet > form, body.m.glass .m-sheet > div { background: #0E1640C7; }
+/* A trail like a run on a piste map: a faint line down the left, a dot at each row, from the first row to the last. */
+body.m.glass .m-row, body.m.glass .m-trail .m-mrow { position: relative; padding-left: 46px; }
+body.m.glass .m-row { background: none; border: 0; border-radius: 0; margin: 0; box-shadow: inset 46px -1px #0000, inset 0 -1px #FFFFFF12; }
+body.m.glass .m-row::before, body.m.glass .m-trail .m-mrow::before { content: ""; position: absolute; left: 21px; width: 2px; top: 0; bottom: 0;
+  background: color-mix(in srgb, var(--trail, var(--primary)) 38%, transparent); }
+body.m.glass .m-row::after, body.m.glass .m-trail .m-mrow::after { content: ""; position: absolute; left: 17.5px; top: calc(50% - 4.5px); width: 9px; height: 9px;
+  border-radius: 50%; background: var(--trail, var(--primary)); }
+body.m.glass .m-month + .m-row::before, body.m.glass .m-trail .m-mrow:first-child::before { top: 50%; }
+body.m.glass .m-row:not(:has(+ .m-row))::before, body.m.glass .m-trail .m-mrow:last-child::before { bottom: 50%; }
+body.m.glass .m-month + .m-row:not(:has(+ .m-row))::before, body.m.glass .m-trail .m-mrow:only-child::before { display: none; }
+body.m.glass .m-row .dur .rate-dot { display: none; } /* the trail shows the rate */
+body.m.glass .m-row.m-swipe-del { background: color-mix(in srgb, var(--error) 22%, transparent); --trail: var(--error); }
+body.m.glass .m-row[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+body.m.glass .m-row.selecting { padding-left: 46px; }
+body.m.glass .m-trail { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; padding: 0 4px 0 0; }
+body.m.glass .m-trail .m-mrow { border-top: 0; box-shadow: inset 0 -1px #FFFFFF12; padding-top: 12px; padding-bottom: 12px; }
+/* News from Karvo: a card on Lessons with Kevin, closed for good with ✕; marked big, a page once at start. */
+.m-news { display: flex; align-items: flex-start; gap: 10px; padding: 12px 6px 10px 12px; }
+.m-news .kevin { width: 72px; height: auto; flex: none; margin-top: 4px; }
+.m-news .txt { flex: 1; min-width: 0; }
+.m-news h3 { margin: 2px 0 4px; font: 500 17px/1.25 var(--disp); }
+.m-news p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.m-news .go { display: inline-block; margin-top: 8px; color: var(--gold); font-weight: 600; text-decoration: none; padding: 4px 0; }
+.m-news .x { flex: none; width: 40px; height: 40px; color: var(--muted); }
+.m-bignews { text-align: center; }
+.m-bignews .kevin { width: 150px; height: auto; margin: 4px auto 0; display: block; }
+.m-bignews p { color: var(--muted); line-height: 1.45; }
+.m-bignews .btns a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+/* A summary to read before editing (lessons, sessions, races): big title, figure tiles, facts, notes; the pencil edits. */
+.m-summary .head { display: flex; align-items: flex-start; gap: 8px; }
+.m-summary .head > div { flex: 1; min-width: 0; }
+.m-summary h3 { margin: 4px 0 2px; font: 500 28px/1.15 var(--disp); }
+.m-summary h3 em { font: 600 12px var(--body, inherit); font-style: normal; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+.m-summary .head p { margin: 0; color: var(--muted); }
+.m-summary .tiles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 16px 0 8px; }
+.m-summary .tiles > div { border-radius: 16px; background: #FFFFFF0D; border: 1px solid #FFFFFF14; padding: 12px; min-width: 0; }
+.m-summary .tiles b { display: block; font: 500 20px/1.2 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-summary .tiles span { color: var(--muted); font-size: 12px; }
+.m-summary .fact { display: flex; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.m-summary .fact span { color: var(--muted); }
+.m-summary .fact b { font-weight: 500; text-align: right; }
+.m-summary h4 { margin: 16px 2px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.m-summary .notes { margin: 0 2px; white-space: pre-wrap; line-height: 1.45; }
+/* Athletes (Android 4.0): Sessions | Statistics, sessions as rows (gold bar: held; dashed: planned), Setup, an athlete's page. */
+.m-seg { display: flex; gap: 4px; padding: 4px; margin: 0 0 12px; border-radius: 999px; background: #FFFFFF0F; border: 1px solid #FFFFFF14; }
+.m-seg button { flex: 1; min-height: 40px; border-radius: 999px; color: var(--muted); font-weight: 600; }
+.m-seg button[aria-selected="true"] { background: var(--gold-c); color: var(--gold); }
+.m-sess { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 60px; margin-bottom: 8px;
+  padding: 10px 14px; border-radius: 16px; background: #FFFFFF08; border: 1px solid #FFFFFF14; border-left: 4px solid var(--gold); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.m-sess span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.m-sess b { font-weight: 600; }
+.m-sess small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-sess em { font-style: normal; color: var(--muted); font-size: 13px; flex: none; }
+.m-sess.planned { border: 1.5px dashed #FFFFFF40; background: none; }
+.m-sess.planned em { color: var(--gold); }
+.m-sess.confirm { border-left-color: var(--error); }
+.m-sess.confirm em { color: var(--error); }
+.m-sess[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); border-color: var(--primary); }
+.m-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.m-keys > div { border-left: 3px solid var(--gold); padding: 2px 0 2px 10px; }
+.m-keys b { display: block; font: 500 26px/1.1 var(--disp); }
+.m-keys span { color: var(--muted); font-size: 12px; }
+.m-setup { margin-left: 4px; }
+.m-sec { margin: 14px 0 2px; font-size: 13px; color: var(--gold); font-weight: 600; }
+.m-athrow[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); border-radius: 10px; }
+.m-athrow .note { grid-column: 1 / -1; }
+.m-athrow { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.m-mark { font-weight: 700; } .m-mark.in { color: #5BC88A; } .m-mark.out { color: var(--error); }
+.m-ath-who { margin: 0 0 10px; color: var(--muted); }
+.m-sheet .m-check, .m-check { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.m-sheet .m-check input, .m-check input { width: 22px; min-height: 0; padding: 0; height: 22px; accent-color: var(--primary); margin: 0; }
+.m-sheet .m-check span { color: var(--ink); font-size: 16px; } .m-check small { color: var(--muted); font-size: 13px; }
+.m-att-head { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.m-sheet .m-att-head label, .m-att-head label { flex: 1; margin: 0; }
+.m-att-head span { color: var(--muted); font-size: 13px; }
+.m-fold-sec summary { padding: 12px 2px; font-weight: 600; cursor: pointer; }
+.m-fold-sec summary small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.m-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-pills span { padding: 6px 12px; border-radius: 999px; background: var(--gold-c); color: var(--gold); font-size: 14px; }
+.m-athgrid .r-grid { grid-template-columns: fit-content(110px) minmax(0, 1fr) 40px; }
+.m-athgrid .r-names button { padding-right: 14px; font-size: 14px; }
+.m-athgrid .r-tot svg { display: none; }
+.m-vids .line { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.m-vids .who { flex: none; min-width: 80px; font-weight: 600; }
+.m-vids .clips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.m-vids .clip { padding: 6px 10px; border-radius: 999px; background: var(--gold-c); color: var(--gold); font-size: 14px; min-height: 32px; }
+.m-vids .cam svg { width: 22px; height: 22px; }
+.m-player .top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.m-player .top span { color: var(--muted); flex: 1; }
+.m-player .top em { font-style: normal; color: var(--gold); font-weight: 700; }
+.m-player .stage { position: relative; border-radius: 14px; overflow: hidden; background: #000; }
+.m-player video { display: block; width: 100%; max-height: 60vh; }
+.m-player .pad { position: absolute; inset: 0; touch-action: none; }
+.m-player input[type=range] { width: 100%; margin: 12px 0 4px; accent-color: var(--gold); }
+/* Races: circuits and categories fold; a results line is placing, name, time or points, then a column per birth year. */
+.m-group summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; list-style: none; }
+.m-group summary::-webkit-details-marker { display: none; }
+.m-group summary b { flex: 1; } .m-group summary em { font-style: normal; color: var(--gold); }
+.m-group summary::after { content: ""; width: 8px; height: 8px; margin: 0 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.m-group[open] > summary::after { transform: rotate(-135deg); }
+.m-standings { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; margin-bottom: 8px; border-radius: 12px; background: var(--gold-c); color: var(--gold); }
+.m-standings svg { width: 22px; height: 22px; }
+.m-res { display: flex; align-items: center; width: 100%; padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--line); }
+.m-res i, .m-res em, .m-res u, .m-res s { font-style: normal; text-decoration: none; flex: none; }
+.m-res i { width: 30px; text-align: right; color: var(--muted); font-weight: 600; }
+.m-res > span { flex: 1; min-width: 0; padding: 0 6px 0 10px; overflow-wrap: anywhere; }
+.m-res b { font-weight: 400; } .m-res small { display: block; color: var(--muted); font-size: 12px; }
+.m-res em { min-width: 48px; text-align: right; } .m-res u { width: 38px; text-align: center; }
+.m-res em small, .m-res u small, .m-res s { color: var(--gold); } .m-res s { width: 16px; font-size: 12px; text-align: right; align-self: flex-end; }
+.m-res.head { padding: 4px; font-size: 12px; } .m-res.head * { color: var(--muted); }
+.m-res.mine { background: color-mix(in srgb, var(--gold) 12%, transparent); border-radius: 8px; }
+.m-res.mine i, .m-res.mine b { color: var(--gold); font-weight: 600; }
+.m-ath-circuit { margin: 0 0 10px; color: var(--gold); font-weight: 600; }
+.m-original .pages { overflow: auto; max-height: 75vh; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+.m-original canvas { display: block; width: 100%; margin-bottom: 8px; background: #fff; }
+.m-card .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.m-onrow { display: flex; justify-content: space-between; } .m-onrow span { color: var(--muted); } .m-onrow .on { color: var(--primary); font-weight: 700; }
+[data-online-card]:not([hidden]) { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.m-code { font: 600 19px ui-monospace, Menlo, monospace; text-align: center; user-select: all; -webkit-user-select: all; white-space: nowrap; } .m-wide { width: 100%; }
+.m-copy { width: 100%; text-align: left; } .m-copy .wide { grid-column: 1 / -1; }
 /* Header, as on Android: title with the lesson count under it, the season pill, the magnifier. */
 .m-title { flex: 1; min-width: 0; }
 .m-head:has(.m-pill:not([hidden])) { gap: 4px; }

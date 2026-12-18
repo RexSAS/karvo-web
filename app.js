@@ -6,6 +6,7 @@ import { createLinkedSource, needsRestore, guardedStore } from './source/linked.
 import { loadBackups, saveBackup, needsSyncBackup } from './source/pcBackups.js';
 import { openStore } from './source/idbStore.js';
 import { emptySnapshot, createSource } from './source/core.js';
+import { contents, backupFromPc } from './domain/backup.js';
 import { createConnection, deleteRoom, RELAY_URL } from './link/connection.js';
 import { pcName } from './link/pairing.js';
 import { monthOf, today, addMonths } from './domain/dates.js';
@@ -145,8 +146,8 @@ function startLink(record, existing = null) {
     }
     return base.save(snap);
   } };
-  const store = guardedStore(withDailyBackup, backupSnap.lessons.length);
-  const linked = createLinkedSource(conn, store, { peerName: record.peerName });
+  const store = guardedStore(withDailyBackup, backupSnap);
+  const linked = createLinkedSource(conn, store, { peerName: record.peerName, full: backupSnap.full });
   let asked = false, declined = false;
 
   linked.subscribe(async snap => {
@@ -154,10 +155,11 @@ function startLink(record, existing = null) {
     useSource(linked);
     if (asked || declined) return;
     asked = true;
-    const n = needsRestore(snap, backupSnap);
-    if (!n) return;
-    if (confirm(`Restore ${n} lessons to the phone?\n\nYour phone has no lessons. This PC has a backup of ${n}.`))
-      linked.restoreAll(backupSnap.lessons, backupSnap.events ?? []).catch(e => alert(e.message));
+    if (!needsRestore(snap, backupSnap, linked.takesFull)) return;
+    const c = contents(backupFromPc(backupSnap)), count = (n, one, many = one + 's') => n ? `${n} ${n === 1 ? one : many}` : '';
+    const what = [count(c.lessons, 'lesson'), ...(linked.takesFull ? [count(c.athletes, 'athlete'), count(c.races, 'race')] : [])].filter(Boolean).join(', ');
+    if (confirm(`Restore to the phone?\n\nYour phone is empty. This PC has a backup of it: ${what}.`))
+      linked.restore(backupSnap).catch(e => alert(e.message));
     else declined = true; // keep the PC backup (the guard holds empty snapshots back) and don't ask again in this tab
   });
   conn.on('peer', p => {

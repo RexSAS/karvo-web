@@ -80,10 +80,10 @@ test('CSV import parses on the PC, sends the lessons, returns the phone result',
 });
 
 test('restore only when the phone is empty and the backup is not', () => {
-  assert.equal(needsRestore({ lessons: [] }, { lessons: [L, L] }), 2);
-  assert.equal(needsRestore({ lessons: [L] }, { lessons: [L, L] }), 0);
-  assert.equal(needsRestore({ lessons: [] }, { lessons: [] }), 0);
-  assert.equal(needsRestore({ lessons: [] }, null), 0);
+  assert.equal(needsRestore({ lessons: [] }, { lessons: [L, L] }), true);
+  assert.equal(needsRestore({ lessons: [L] }, { lessons: [L, L] }), false);
+  assert.equal(needsRestore({ lessons: [] }, { lessons: [] }), false);
+  assert.equal(needsRestore({ lessons: [] }, null), false);
 });
 
 test('today in the phone time zone', () => {
@@ -95,22 +95,22 @@ test('today in the phone time zone', () => {
 
 import { guardedStore } from '../source/linked.js';
 test('an empty phone snapshot never overwrites a non-empty backup until the restore question is answered', async () => {
-  const inner = fakeStore(), g = guardedStore(inner, 5);
+  const inner = fakeStore(), g = guardedStore(inner, { lessons: [L] });
   await g.save({ lessons: [] });
   assert.equal(inner.saved, null);
   await g.save({ lessons: [L] });
   assert.equal(inner.saved.lessons.length, 1);
-  const g2 = guardedStore(fakeStore(), 5);
+  const g2 = guardedStore(fakeStore(), { lessons: [L] });
   g2.allowEmpty();
   await g2.save({ lessons: [] });
   assert.deepEqual(g2.inner.saved, { lessons: [] });
-  const g3 = guardedStore(fakeStore(), 0);
+  const g3 = guardedStore(fakeStore(), { lessons: [] });
   await g3.save({ lessons: [] });
   assert.deepEqual(g3.inner.saved, { lessons: [] });
 });
 
 test('declining restore keeps the backup; once the phone has had lessons, deleting the last one is saved', async () => {
-  const inner = fakeStore(), g = guardedStore(inner, 5);
+  const inner = fakeStore(), g = guardedStore(inner, { lessons: [L] });
   await g.save({ lessons: [] });
   await g.save({ lessons: [] });
   assert.equal(inner.saved, null);

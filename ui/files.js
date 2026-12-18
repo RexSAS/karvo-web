@@ -19,3 +19,14 @@ export function downloadCsv(snapshot) {
   Object.assign(document.createElement('a'), { href: url, download: csvFileName(today()) }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** A file through the Share sheet (a download where there's none); false when it was cancelled. */
+export async function shareFile(file) {
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return true; } catch { return false; }
+  }
+  const url = URL.createObjectURL(file);
+  Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}

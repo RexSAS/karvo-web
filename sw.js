@@ -1,12 +1,14 @@
 // Offline cache for the iPhone app (and the PC site): every shipped file is cached on install, then served from the
 // cache while a fresh copy is fetched in the background, so a new release shows on the next launch.
 // FILES and VERSION are rewritten by `node tools/update-sw.mjs` (test/sw.test.js checks the list).
-const VERSION = 83;
+const VERSION = 95;
 const FILES = [
   './',
   'announcements-test.json',
   'announcements.json',
   'app.js',
+  'domain/announcements.js',
+  'domain/backup.js',
   'domain/badges.js',
   'domain/csv.js',
   'domain/dates.js',
@@ -15,6 +17,8 @@ const FILES = [
   'domain/importPlan.js',
   'domain/paid.js',
   'domain/racers.js',
+  'domain/racersCsv.js',
+  'domain/races.js',
   'domain/rate.js',
   'domain/rates.js',
   'domain/seasons.js',
@@ -28,11 +32,14 @@ const FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  'img/kevin-athletes.svg',
   'img/kevin-idle.svg',
   'img/kevin-sleepy.svg',
   'index.html',
   'link/connection.js',
   'link/crypto.js',
+  'link/online.js',
+  'link/pack.js',
   'link/pairing.js',
   'link/phoneSide.js',
   'link/protocol.js',
@@ -58,17 +65,26 @@ const FILES = [
   'ui/lessons.js',
   'ui/link.js',
   'ui/m/app.js',
+  'ui/m/athletes.js',
   'ui/m/backup.js',
   'ui/m/calendar.js',
   'ui/m/i18n.js',
   'ui/m/lessons.js',
   'ui/m/links.js',
+  'ui/m/news.js',
+  'ui/m/online.js',
   'ui/m/overview.js',
   'ui/m/pages.js',
+  'ui/m/passkey.js',
+  'ui/m/pdf.js',
+  'ui/m/races.js',
+  'ui/m/restore.js',
   'ui/m/scan.js',
   'ui/m/settings.js',
   'ui/m/sheet.js',
+  'ui/m/summary.js',
   'ui/m/tour.js',
+  'ui/m/videos.js',
   'ui/money.js',
   'ui/overview.js',
   'ui/phone.js',
@@ -99,6 +115,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // the relay and Play links go to the network
+  // News: the network first (it changes during the day), the kept copy offline.
+  if (/\/announcements(-test)?\.json$/.test(url.pathname)) {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => { if (r.ok) caches.open(CACHE).then(c => c.put(e.request, r.clone())); return r; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
     const fresh = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; }).catch(() => hit);

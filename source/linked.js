@@ -3,13 +3,21 @@
 import { parseLessonsCsv } from '../domain/csv.js';
 import { normalizeEvents } from '../domain/events.js';
 import { normalizeRates, ratesOf, payOf } from '../domain/rates.js';
+import { backupFromPc, hasAthletes, isFresh, readBackup } from '../domain/backup.js';
+import { partsReader, toParts } from '../link/pack.js';
 
 const OLD_PHONE = 'Update Karvo on your phone to use several rates';
 
-export function createLinkedSource(connection, store, { initial = null, timeoutMs = 15000, peerName = '' } = {}) {
+export function createLinkedSource(connection, store, { initial = null, full = null, timeoutMs = 15000, peerName = '' } = {}) {
   let snapshot = initial && normalizeRates(normalizeEvents(initial)), nextId = 1, oldPhone = false;
-  const subs = new Set(), pending = new Map();
-  const src = { status: 'linked', canEdit: true, peerName, storageError: false };
+  const subs = new Set(), pending = new Map(), readPart = partsReader();
+  // full: the phone's complete backup (races, athletes' notes, settings), kept with the copy; only the iPhone sends one.
+  let takesFull = false, saving = Promise.resolve();
+  const save = () => {
+    const copy = snapshot;
+    return saving = saving.then(async () => { try { const r = await store?.save(copy); src.storageError = false; return !!store && r !== false; } catch { src.storageError = true; return false; } });
+  };
+  const src = { status: 'linked', canEdit: true, peerName, storageError: false, get takesFull() { return takesFull; } };
 
   const failAll = () => { for (const [, p] of pending) p.reject(new Error('Phone disconnected')); pending.clear(); };
   connection.on('state', s => { if (s !== 'connected') failAll(); });
@@ -21,8 +29,19 @@ export function createLinkedSource(connection, store, { initial = null, timeoutM
       oldPhone = !Array.isArray(msg.rates);
       // racers: only while Racers is on in the phone's Settings (read-only here); a phone without it sends none.
       snapshot = { lessons, rates: ratesOf(msg), rateCents, seasonStartMonth, timeZoneId, events, racers: msg.racers ?? null, syncedAt: new Date().toISOString() };
+      takesFull = typeof msg.backup === 'boolean';
+      if (!msg.backup) full = null;
+      if (full) snapshot.full = full;
       subs.forEach(fn => fn(snapshot));
-      try { await store?.save(snapshot); src.storageError = false; } catch { src.storageError = true; }
+      await save();
+    } else if (msg.t === 'backup') {
+      try {
+        const whole = await readPart(msg);
+        if (!whole) return;
+        full = readBackup(whole);
+      } catch { return; } // a damaged one is never kept, and the phone isn't told it was
+      snapshot = { ...snapshot, full };
+      if (await save()) connection.send('backupStored').catch(() => {});
     } else if (msg.t === 'ack') {
       const p = pending.get(msg.id);
       if (!p) return; // late ack after a timeout or reconnect: already settled
@@ -66,26 +85,32 @@ export function createLinkedSource(connection, store, { initial = null, timeoutM
     importCsv: async text => command('importLessons', { lessons: parseLessonsCsv(text, payOf(snapshot ?? {}).idOfTitle) }),
     // A piece of a racer video (link/videoStream.js): read-only, streamed, never saved on the PC.
     videoChunk: (id, offset, length) => command('videoChunk', { id, offset, length }),
+    /** The PC's whole copy to an empty phone: complete for an iPhone, lessons and events for Android. */
+    async restore(copy) {
+      if (!takesFull) return this.restoreAll(copy.lessons, copy.events ?? []);
+      for (const part of await toParts(backupFromPc(copy))) await command('restorePart', part);
+    },
     restoreAll: (lessons, events = []) => command('restoreAll', { lessons, events: events.map(({ date, text }) => ({ date, text })) }),
   });
 }
 
-/** Lessons the PC could restore: only when the phone has none and the backup has some. */
-export const needsRestore = (phone, backup) => phone.lessons.length === 0 ? backup?.lessons?.length ?? 0 : 0;
+/** Whether the PC has something to give back to a phone with nothing on it. An Android phone takes lessons only. */
+export const needsRestore = (phone, backup, takesFull = true) =>
+  isFresh(phone) && !!(backup?.lessons?.length || (takesFull && hasAthletes(backup?.full?.data ?? backup)));
 
 /**
- * The PC backup while linked. A phone that arrives with no lessons must not wipe a backup that could restore it,
- * so empty snapshots are held back until the phone has had lessons (after that, an empty phone is a real deletion).
+ * The PC backup while linked. A phone that arrives with nothing must not wipe a backup that could restore it,
+ * so empty snapshots are held back (save gives false) until the phone has had something (after that, an empty phone is a real deletion).
  * allowEmpty() is for an explicit "yes, drop the PC copy".
  */
-export function guardedStore(inner, backupCount) {
-  let allow = backupCount === 0;
+export function guardedStore(inner, backup) {
+  let allow = isFresh(backup) && !hasAthletes(backup?.full?.data);
   return {
     inner,
     allowEmpty() { allow = true; },
     save(snapshot) {
-      if (snapshot.lessons.length > 0) allow = true;
-      return snapshot.lessons.length === 0 && !allow ? Promise.resolve() : inner.save(snapshot);
+      if (!isFresh(snapshot)) allow = true;
+      return allow ? inner.save(snapshot) : Promise.resolve(false);
     },
   };
 }

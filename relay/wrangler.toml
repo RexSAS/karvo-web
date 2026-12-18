@@ -12,6 +12,10 @@ class_name = "Room"
 name = "REPORTS"
 class_name = "Reports"
 
+[[durable_objects.bindings]]
+name = "BACKUP"
+class_name = "Backup"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
@@ -19,5 +23,9 @@ new_sqlite_classes = ["Room"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Reports"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Backup"]
 
 # Secret (not in this file): `npx wrangler secret put GITHUB_TOKEN`, fine-grained, Issues: read+write on RexSAS/Karvo only.

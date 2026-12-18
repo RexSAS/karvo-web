@@ -9,7 +9,7 @@ const HASH = /^[0-9a-f]{64}$/;
 
 // The web app calls GET (is my room still there?) and DELETE (unlink) from the browser. Any origin is fine:
 // nothing works without a room's secret-derived token.
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
 const withCors = r => {
   if (r.status === 101) return r; // WebSocket upgrades pass through untouched
   const out = new Response(r.body, r);
@@ -103,10 +103,55 @@ async function status(request, env, number) {
   );
 }
 
+// Online backup of the iPhone app (spec 2026-12-18): the encrypted copies of one phone, and the small locked "slots" that
+// give their key back (one opened by a passkey, one by a spare code). Everything arrives encrypted.
+const ID = '[A-Za-z0-9_-]{22}', TOKEN = /^Bearer ([A-Za-z0-9_-]{43})$/;
+const MAX_COPY = 1_900_000, MAX_SLOT = 200; // a Durable Object value holds 2 MB
+const NEW_PER_IP_HOUR = 20, NEW_PER_DAY = 1000;
+
+async function body(request, max) {
+  if (Number(request.headers.get('Content-Length') ?? 0) > max) return null;
+  const bytes = await request.arrayBuffer();
+  return bytes.byteLength && bytes.byteLength <= max ? bytes : null;
+}
+
+async function backup(request, env, url) {
+  const answer = (status, data) => data instanceof ArrayBuffer ? new Response(data, { status, headers: { 'Cache-Control': 'no-store' } })
+    : data ? Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } }) : new Response(null, { status });
+  const of = name => env.BACKUP.get(env.BACKUP.idFromName(name));
+  const slot = url.pathname.match(new RegExp(`^/backup-slot/(${ID})$`));
+  if (slot) { // no token: whoever asks doesn't have the key yet, and what's inside opens only with the passkey or the code
+    if (request.method !== 'GET') return answer(405);
+    const bytes = await of(`slot:${slot[1]}`).readSlot();
+    return bytes ? answer(200, bytes) : answer(404);
+  }
+  const m = url.pathname.match(new RegExp(`^/backup/(${ID})(?:/(phone|copy/latest|copy/previous|slot/(passkey|code)/(${ID})))?$`));
+  if (!m) return answer(404);
+  const token = request.headers.get('Authorization')?.match(TOKEN)?.[1];
+  if (!token) return answer(401);
+  const hash = await sha256Hex(token), [, id, part = '', kind, address] = m, q = url.searchParams, phone = q.get('phone') ?? '', it = of(id);
+  const go = `${request.method} ${part.split('/')[0]}`;
+  if (go === 'GET ') { const r = await it.list(hash); return answer(r.status, r.data); }
+  if (go === 'GET copy') { const r = await it.read(hash, part.slice(5)); return answer(r.status, r.data); }
+  if (go === 'DELETE ') return answer(await it.remove(hash));
+  if (go === 'POST phone') return new RegExp(`^${ID}$`).test(phone) ? answer(await it.claim(hash, phone)) : answer(400);
+  if (go === 'PUT slot') { const bytes = await body(request, MAX_SLOT); return bytes ? answer(await it.putSlot(hash, kind, address, bytes)) : answer(413); }
+  if (go === 'PUT ') {
+    const day = q.get('day') ?? '', create = q.get('create') === '1';
+    if (!new RegExp(`^${ID}$`).test(phone) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return answer(400);
+    const bytes = await body(request, MAX_COPY);
+    if (!bytes) return answer(413);
+    if (create && !(await env.REPORTS.get(env.REPORTS.idFromName('all')).allow(request.headers.get('CF-Connecting-IP') ?? '', 'newBackups', NEW_PER_IP_HOUR, NEW_PER_DAY))) return answer(429);
+    return answer(await it.save(hash, { phone, day, create }, bytes));
+  }
+  return answer(405);
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url), path = url.pathname;
+    if (path.startsWith('/backup')) return withCors(await backup(request, env, url));
     if (path === '/report') return withCors(await report(request, env));
     const c = path.match(/^\/report\/(\d{1,9})\/comment$/);
     if (c) return withCors(await comment(request, env, Number(c[1])));
@@ -174,20 +219,105 @@ export class Room extends DurableObject {
 
 /**
  * One instance ("all") counts reports and comments: 10 per hour per sender, 100 a day in total. Keeps only IP hashes,
- * for 24 hours, and the hash of each report's reply key.
+ * for 24 hours, and the hash of each report's reply key. New online backups are counted apart, with their own limits.
  */
 export class Reports extends DurableObject {
-  async allow(ip) {
+  async allow(ip, name = 'log', perHour = PER_IP_HOUR, perDay = PER_DAY) {
     const now = Date.now(), hour = 3600_000;
     const who = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const log = ((await this.ctx.storage.get('log')) ?? []).filter(e => now - e.t < 24 * hour);
-    if (log.length >= PER_DAY || log.filter(e => e.who === who && now - e.t < hour).length >= PER_IP_HOUR) return false;
+    const log = ((await this.ctx.storage.get(name)) ?? []).filter(e => now - e.t < 24 * hour);
+    if (log.length >= perDay || log.filter(e => e.who === who && now - e.t < hour).length >= perHour) return false;
     log.push({ who, t: now });
-    await this.ctx.storage.put('log', log);
+    await this.ctx.storage.put(name, log);
     return true;
   }
 
   async setKey(number, hash) { await this.ctx.storage.put(`key:${number}`, hash); }
 
   async checkKey(number, hash) { return (await this.ctx.storage.get(`key:${number}`)) === hash; }
+}
+
+const KEEP_MS = 730 * 24 * 3600_000, MIN_GAP_MS = 2000; // untouched for 24 months: deleted
+
+/**
+ * One phone's online backup: { hash (of the token), phone (the one that saves), slots: { passkey, code: address } }, and 2
+ * copies: the latest, and the last one of the previous day used (or of the phone before). The same class holds a slot,
+ * under its own address: { owner, bytes }. Methods answer an HTTP status.
+ */
+export class Backup extends DurableObject {
+  async #meta(hash) {
+    const meta = await this.ctx.storage.get('meta');
+    return !meta ? { status: 404 } : meta.hash !== hash ? { status: 401 } : { status: 200, meta };
+  }
+
+  async save(hash, { phone, day, create }, bytes) {
+    let { status, meta } = await this.#meta(hash);
+    if (status === 404 && create) meta = { hash, phone, slots: {} };
+    else if (status !== 200) return status;
+    if (meta.phone !== phone) return 409;
+    const latest = await this.ctx.storage.get('latest'), at = Date.now();
+    if (latest && at - latest.at < MIN_GAP_MS) return 429;
+    await this.ctx.storage.put({ meta, latest: { at, day, phone, bytes }, ...(latest && (latest.day !== day || latest.phone !== phone) ? { previous: latest } : {}) });
+    await this.ctx.storage.setAlarm(at + KEEP_MS);
+    return 204;
+  }
+
+  async list(hash) {
+    const { status, meta } = await this.#meta(hash);
+    if (!meta) return { status };
+    const copies = [];
+    for (const which of ['latest', 'previous']) { const c = await this.ctx.storage.get(which); if (c) copies.push({ which, at: c.at }); }
+    return { status, data: { phone: meta.phone, copies } };
+  }
+
+  async read(hash, which) {
+    const { status, meta } = await this.#meta(hash);
+    if (!meta) return { status };
+    const copy = await this.ctx.storage.get(which);
+    return copy ? { status, data: copy.bytes } : { status: 404 };
+  }
+
+  async claim(hash, phone) {
+    const { status, meta } = await this.#meta(hash);
+    if (!meta) return status;
+    await this.ctx.storage.put('meta', { ...meta, phone });
+    return 204;
+  }
+
+  /** A new way in; the one of the same kind before it stops working. */
+  async putSlot(hash, kind, address, bytes) {
+    const { status, meta } = await this.#meta(hash);
+    if (!meta) return status;
+    if (!await this.#slot(address).keepSlot(this.ctx.id.toString(), bytes)) return 409;
+    const old = meta.slots[kind];
+    await this.ctx.storage.put('meta', { ...meta, slots: { ...meta.slots, [kind]: address } });
+    if (old && old !== address) await this.#slot(old).dropSlot(this.ctx.id.toString());
+    return 204;
+  }
+
+  async remove(hash) {
+    const { status, meta } = await this.#meta(hash);
+    if (!meta) return status;
+    await this.#clear(meta);
+    return 204;
+  }
+
+  async alarm() { const meta = await this.ctx.storage.get('meta'); if (meta) await this.#clear(meta); }
+
+  async #clear(meta) {
+    for (const address of Object.values(meta.slots)) await this.#slot(address).dropSlot(this.ctx.id.toString());
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
+
+  #slot(address) { return this.env.BACKUP.get(this.env.BACKUP.idFromName(`slot:${address}`)); }
+
+  async keepSlot(owner, bytes) {
+    const slot = await this.ctx.storage.get('slot');
+    if (slot && slot.owner !== owner) return false;
+    await this.ctx.storage.put('slot', { owner, bytes });
+    return true;
+  }
+  async readSlot() { return (await this.ctx.storage.get('slot'))?.bytes ?? null; }
+  async dropSlot(owner) { if ((await this.ctx.storage.get('slot'))?.owner === owner) await this.ctx.storage.deleteAll(); }
 }

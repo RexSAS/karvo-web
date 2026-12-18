@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Karvo test</title>
+<!-- Throwaway: can a passkey give the online backup its key, also from the Home Screen? Sends nothing anywhere. Delete after the test. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Karvo test"><meta name="robots" content="noindex">
+<style>body{font:17px/1.45 system-ui;background:#0b1030;color:#e8ecff;margin:0;padding:max(24px,env(safe-area-inset-top)) 20px 40px}button{display:block;width:100%;font:600 17px system-ui;padding:16px;margin:12px 0;border:0;border-radius:999px;background:#8CCBFF;color:#04122b}
+#out{padding:16px;border-radius:16px;background:#ffffff14;white-space:pre-line;overflow-wrap:anywhere}small{color:#aab}</style>
+<h2>Online backup test</h2>
+<p>1. Tap <b>Create</b> once.<br>2. Tap <b>Restore</b>: the two codes must match.</p>
+<button id="create">1. Create</button><button id="restore">2. Restore</button>
+<div id="out" role="status">Ready</div>
+<p><small id="env"></small></p>
+<script type="module">
+const $ = id => document.getElementById(id), say = s => { $('out').textContent = s; };
+const salt = new TextEncoder().encode('karvo online backup test'), rnd = n => crypto.getRandomValues(new Uint8Array(n));
+$('env').textContent = `${navigator.standalone ? 'Home Screen app' : 'Browser tab'} · ${navigator.userAgent.match(/OS [\d_]+|Version\/[\d.]+/g)?.join(' · ') ?? ''}`;
+const fingerprint = async prf => [...new Uint8Array(await crypto.subtle.digest('SHA-256', prf))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+const key = c => c.getClientExtensionResults().prf?.results?.first;
+/** No list of passkeys given: as on a new iPhone, which knows nothing yet. */
+const ask = () => navigator.credentials.get({ publicKey: { challenge: rnd(32), userVerification: 'required', extensions: { prf: { eval: { first: salt } } } } });
+const run = f => async () => { try { await f(); } catch (e) { say(`Didn’t work: ${e.name}\n${e.message}`); } };
+$('create').onclick = run(async () => {
+  const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Karvo test' }, user: { id: rnd(16), name: 'Karvo test backup', displayName: 'Karvo test backup' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, extensions: { prf: { eval: { first: salt } } } } });
+  const k = key(c), enabled = c.getClientExtensionResults().prf?.enabled;
+  const code = k && await fingerprint(k);
+  if (code) localStorage.setItem('karvo-test', code); else localStorage.removeItem('karvo-test');
+  say(code ? `Created ✓\nCode: ${code}\nNow tap Restore.` : enabled ? 'Created ✓\nNow tap Restore twice: the code must stay the same.' : 'Created, but this iPhone can’t make an encryption key (needs iOS 18).');
+});
+$('restore').onclick = run(async () => {
+  const k = key(await ask());
+  if (!k) return say('Confirmed, but no encryption key came back (needs iOS 18).');
+  const code = await fingerprint(k), before = localStorage.getItem('karvo-test');
+  if (!before) localStorage.setItem('karvo-test', code);
+  say(`Code: ${code}\n${!before ? 'First time here: compare it with the code you saw before.' : before === code ? 'It matches ✓ The backup would open.' : `Different from ${before} ✗`}`);
+});
+</script></html>

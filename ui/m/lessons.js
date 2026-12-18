@@ -9,6 +9,9 @@ import { filterLessons } from '../../domain/stats.js';
 import { paidStatus } from '../../domain/paid.js';
 import { upcomingDays, MAX_EVENT } from '../../domain/events.js';
 import { esc } from '../html.js';
+import { newsCardsHtml } from './news.js';
+import { openSummary } from './summary.js';
+import { studentKey } from '../../domain/stats.js';
 import { openSheet } from './sheet.js';
 import { t, tn, locale } from './i18n.js';
 
@@ -23,6 +26,9 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 let swallow = false;
 const swallowNext = () => { swallow = true; setTimeout(() => { swallow = false; }, 400); };
 
+// Alpine Glass: each lesson is a stretch of its month's trail, in its rate's colour (glacier blue with no rate).
+const trailColor = (pay, l) => { const r = pay.rateOf(l); return r ? rateCss(r.color) : 'var(--primary)'; };
+
 export function renderLessons(view, state, actions) {
   const { snapshot, search, searchOpen, rateFilter, paidFilter, selected } = state;
   const pay = payOf(snapshot), onRate = pay.rates.length > 1 ? rateTest(pay, rateFilter) : null, scope = lessonsInScope(state);
@@ -35,7 +41,7 @@ export function renderLessons(view, state, actions) {
   const active = (paidFilter != null) + (onRate ? 1 : 0);
   const soon = upcomingDays(snapshot.events, today(), 3);
   const when = n => (n === 0 ? t('today') : n === 1 ? t('tomorrow') : t('inDays', n));
-  const eventsCard = search.trim() || active || selected ? '' : `<div class="m-card m-events"><div class="m-events-head"><h2>${esc(t('events'))}</h2><button class="btn small" data-event-new>${esc(t('addEvent'))}</button></div>
+  const eventsCard = search.trim() || active || selected ? '' : `${newsCardsHtml(state.meta)}<div class="m-card m-events"><div class="m-events-head"><h2>${esc(t('events'))}</h2><button class="btn small" data-event-new>${esc(t('addEvent'))}</button></div>
     ${soon.length ? soon.map(d => d.events.map((e, i) => `<button class="m-event-row" data-event="${e.id}"><span class="d">${i ? '' : esc(when(d.inDays))}</span><span>${esc(e.text)}</span></button>`).join('')).join('')
       : `<p class="m-note">${esc(t('noEventsSoon'))}</p>`}</div>`;
   // Selecting (hold a lesson): a bar with the count, Change rate (2+ rates) and Delete replaces the search; every lesson shows its rate's dot.
@@ -55,7 +61,7 @@ export function renderLessons(view, state, actions) {
       const divider = state.lifetime && y.startYear !== lastSeason ? `<div class="m-divider">${esc(t('season', seasonLabel(y)))}</div>` : '';
       lastSeason = y.startYear;
       return `${divider}<div class="m-month"><span>${esc(monthTitle(m))}</span><span>${formatHours(ls.reduce((s, l) => s + l.durationMinutes, 0))}</span></div>
-        ${ls.map(l => `<button class="m-row ${selected ? 'selecting' : ''}" data-id="${l.id}" ${selected ? `aria-pressed="${selected.has(l.id)}"` : ''}>${selected ? `<span class="tick">${CHECK}</span>` : ''}<span class="who">${esc(l.student)}</span><span class="dur">${selected ? dot(l) : rateMarkHtml(pay, l)}${formatHours(l.durationMinutes)}</span>
+        ${ls.map(l => `<button class="m-row ${selected ? 'selecting' : ''}" data-id="${l.id}" style="--trail:${trailColor(pay, l)}" ${selected ? `aria-pressed="${selected.has(l.id)}"` : ''}>${selected ? `<span class="tick">${CHECK}</span>` : ''}<span class="who">${esc(l.student)}</span><span class="dur">${selected ? dot(l) : rateMarkHtml(pay, l)}${formatHours(l.durationMinutes)}</span>
           <span class="when">${esc(dayTitle(l.date))}</span>${l.notes ? `<span class="note">${esc(l.notes)}</span>` : ''}</button>`).join('')}`;
     }).join('') : snapshot.lessons.length ? `<div class="m-empty">${esc(t('noResults'))}</div>`
       // No lessons at all: Kevin asleep in the snow (the SVG carries its own small animation).
@@ -104,10 +110,12 @@ export function renderLessons(view, state, actions) {
     if (e.target.closest('[data-sel-cancel]')) return actions.select(null);
     if (e.target.closest('[data-sel-del]')) return actions.deleteSelected();
     if (e.target.closest('[data-sel-rate]')) return actions.rateSelected();
+    const x = e.target.closest('[data-news-close]');
+    if (x) return actions.closeNews(x.dataset.newsClose);
     const n = e.target.closest('[data-event],[data-event-new]');
     if (n) return actions.editEvent(n.dataset.event ? Number(n.dataset.event) : null);
     const b = e.target.closest('.m-row');
-    if (b) selected ? actions.select(Number(b.dataset.id)) : actions.edit(byId(b.dataset.id));
+    if (b) selected ? actions.select(Number(b.dataset.id)) : openLessonSummary(byId(b.dataset.id), state, actions);
   };
 }
 
@@ -115,6 +123,23 @@ export const DEFAULT_PICKS = [60, 90, 120, 180], MAX_PICKS = 5;
 
 /** Add or edit one lesson; onSave/onDelete return promises (the sheet stays open with the error if they fail).
  *  picks: the hour shortcuts (minutes); onPicks(list) saves them after + or holding one to delete it. */
+/** A lesson to read (Android LessonDetails): who, when, how long, at which rate, whether it's paid, the lessons with this
+ * student so far; the pencil opens the form. */
+export function openLessonSummary(lesson, state, actions) {
+  const pay = payOf(state.snapshot), rate = pay.rateOf(lesson), lang = locale();
+  const withThem = state.snapshot.lessons.filter(l => studentKey(l.student) === studentKey(lesson.student));
+  const day = new Date(lesson.date + 'T12:00').toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  openSummary({
+    title: lesson.student, subtitle: day.charAt(0).toUpperCase() + day.slice(1), notes: lesson.notes,
+    tiles: [[formatHours(lesson.durationMinutes), t('detailDuration')],
+      ...(pay.rates.length > 1 && rate ? [[rate.title, t('detailRate'), rateCss(rate.color)]] : []),
+      lesson.paidOn ? [t('paid'), new Date(lesson.paidOn + 'T12:00').toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }), 'var(--gold)']
+        : [t('notPaid'), t('detailPayment'), 'var(--partly, #E8A0A0)']],
+    facts: withThem.length ? [[t('detailWithStudent', lesson.student), `${tn('lessonCount', withThem.length)} · ${formatHours(withThem.reduce((n, l) => n + l.durationMinutes, 0))}`]] : [],
+    onEdit: () => actions.edit(lesson),
+  });
+}
+
 export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete, picks = DEFAULT_PICKS, onPicks = () => {}, lessons = [] }) {
   const s = openSheet(`<form novalidate>
     <h3>${esc(t(lesson ? 'editLesson' : 'newLesson'))}</h3>

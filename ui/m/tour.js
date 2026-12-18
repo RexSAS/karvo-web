@@ -68,9 +68,11 @@ export function openSoloNote(onDone) {
   el.querySelector('[data-ok]').onclick = close;
 }
 
-export function openWelcome(onTour) {
+export function openWelcome(onTour, onRestore) {
   const { el, close } = openSheet(`<div class="m-start">${KEVIN}${[`<h3>${esc(t('welcomeTitle'))}</h3>`, `<p>${esc(t('welcomeBody'))}</p>`].map((h, i) => up(h, i + 6)).join('')}
-    <div class="btns up" style="--d:640ms"><button class="btn" data-skip>${esc(t('tourSkip'))}</button><button class="btn primary" data-tour>${esc(t('welcomeTour'))}</button></div></div>`);
+    <div class="btns up" style="--d:640ms"><button class="btn" data-skip>${esc(t('tourSkip'))}</button><button class="btn primary" data-tour>${esc(t('welcomeTour'))}</button></div>
+    <button class="m-link" data-restore>${esc(t('welcomeRestore'))}</button></div>`);
+  el.querySelector('[data-restore]').onclick = () => { close(); onRestore(); };
   el.querySelector('[data-skip]').onclick = close;
   el.querySelector('[data-tour]').onclick = () => { close(); onTour(); };
 }

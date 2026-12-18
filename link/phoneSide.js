@@ -3,9 +3,13 @@
 import { markPaid, markUnpaid } from '../domain/paid.js';
 import { planImport } from '../domain/importPlan.js';
 import { validateLesson, MAX_DURATION_MINUTES } from '../domain/validate.js';
+import { hasData, isFresh, makeBackup, readBackup } from '../domain/backup.js';
+import { partsReader, toParts } from './pack.js';
 import { createConnection, deleteRoom, RELAY_URL } from './connection.js';
 import { addEvent, updateEvent, deleteEvent, mergeEvents, MAX_EVENT } from '../domain/events.js';
 import { ratesOf, saveRate, setDefaultRate, deleteRate, RATE_COLORS } from '../domain/rates.js';
+import { CHUNK } from './videoStream.js';
+import { racersForPc } from '../domain/racers.js';
 
 export class Refused extends Error {}
 
@@ -105,35 +109,70 @@ export function applyCommand(data, op, args, text) {
   }
 }
 
-const snapshotOf = d => ({ lessons: d.lessons, rates: ratesOf(d), rateCents: ratesOf(d).find(r => r.isDefault)?.cents ?? null, seasonStartMonth: d.seasonStartMonth, events: d.events ?? [],
-  timeZoneId: d.timeZoneId ?? Intl.DateTimeFormat().resolvedOptions().timeZone });
+// racers: only while Athletes is on (the PC's Athletes view reads it, as from Android). backup: this phone also sends its
+// complete backup (below) and can take one back; false while there's nothing in it.
+const snapshotOf = d => ({ lessons: d.lessons, rates: ratesOf(d), rateCents: ratesOf(d).find(r => r.isDefault)?.cents ?? null, seasonStartMonth: d.seasonStartMonth, events: d.events ?? [], backup: hasData(d),
+  timeZoneId: d.timeZoneId ?? Intl.DateTimeFormat().resolvedOptions().timeZone, ...(racersForPc(d.racers) ? { racers: racersForPc(d.racers) } : {}) });
 
 /**
  * One linked PC: the relay connection (role phone), commands applied one at a time to [source], acks, and a
- * snapshot to the PC after every change from either side. Events: 'state', 'gone' (unlinked or room deleted).
+ * snapshot to the PC after every change from either side, followed by the complete backup for the PC to keep (onPcSync: it did). Events: 'state', 'gone' (unlinked or room deleted).
  */
-export function createPhoneLink({ pairing, source, text, onPcSync = () => {}, relayUrl = RELAY_URL, appVersion = 'web', myName = 'iPhone',
+export function createPhoneLink({ pairing, source, text, onPcSync = () => {}, videoChunk = null, restore = null, getMeta = () => ({}), backupDelay = 2000, relayUrl = RELAY_URL, appVersion = 'web', myName = 'iPhone',
   connect = () => createConnection({ record: pairing, role: 'phone', relayUrl, appVersion, myName }) }) {
   const conn = connect();
   const listeners = { state: [], gone: [] };
   const emit = (ev, v) => listeners[ev].forEach(fn => fn(v));
   let data = null, queue = Promise.resolve(), gone = false;
   const sendSnapshot = () => { if (conn.state === 'connected' && data) conn.send('snapshot', snapshotOf(data)).catch(() => {}); };
-  const unsub = source.subscribe(d => { data = d; sendSnapshot(); });
+  // Races and athletes' notes aren't in the snapshot: they go in the complete backup, once changes settle.
+  let timer = null, sent = null;
+  const readPart = partsReader();
+  const sendBackup = async () => {
+    if (conn.state !== 'connected' || !hasData(data) || sent === data) return;
+    const now = data;
+    try { for (const p of await toParts(makeBackup(now, getMeta()))) await conn.send('backup', p); sent = now; } catch {} // again at the next change or connection
+  };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(sendBackup, backupDelay); };
+  const unsub = source.subscribe(d => { data = d; sendSnapshot(); if (conn.state === 'connected') soon(); });
 
   conn.on('state', s => {
     // connection.js emits 'peer' before 'connected', so the first snapshot waits for 'connected'.
-    if (s === 'connected') { onPcSync(); sendSnapshot(); }
+    if (s === 'connected') { sent = null; sendSnapshot(); soon(); }
     emit('state', s);
     if ((s === 'unlinked') && !gone) { gone = true; emit('gone'); }
   });
   conn.on('message', msg => {
     if (msg.t === 'unpaired') { if (!gone) { gone = true; emit('gone'); } return; }
+    if (msg.t === 'backupStored') return onPcSync();
     if (msg.t !== 'command') return;
     // One at a time, in arrival order; the ack goes out only after the change is saved (or refused).
     queue = queue.then(async () => {
       let ack;
       try {
+        // Streaming an athlete's video to the PC (it keeps nothing): read-only, by id, at most CHUNK bytes (Android VIDEO_CHUNK).
+        if (msg.op === 'videoChunk') {
+          const { id, offset, length } = msg.args ?? {};
+          if (!(offset >= 0) || !(length >= 1 && length <= CHUNK)) throw new Refused(text('invalidData'));
+          if (!data?.racers?.on || !videoChunk) throw new Refused(text('athVideoGone'));
+          const result = await videoChunk(Number(id), offset, length).catch(() => null);
+          if (!result) throw new Refused(text('athVideoGone'));
+          ack = { id: msg.id, ok: true, result };
+          await conn.send('ack', ack).catch(() => {});
+          return;
+        }
+        // The PC gives back everything, in parts; the last one puts it in place, and only on an empty phone.
+        if (msg.op === 'restorePart') {
+          if (!restore) throw new Refused(text('unknownCommand'));
+          let backup;
+          try { const whole = await readPart(msg.args ?? {}); backup = whole && readBackup(whole); } catch { throw new Refused(text('invalidData')); }
+          if (backup) {
+            if (!isFresh(data)) throw new Refused(text('phoneNotEmpty'));
+            await restore(backup);
+          }
+          await conn.send('ack', { id: msg.id, ok: true }).catch(() => {});
+          return;
+        }
         let result;
         await source.apply(latest => { const r = applyCommand(latest, msg.op, msg.args, text); result = r.result; return r.data; });
         ack = { id: msg.id, ok: true, ...(result ? { result } : {}) };
@@ -152,9 +191,9 @@ export function createPhoneLink({ pairing, source, text, onPcSync = () => {}, re
     stop: () => conn.stop(),
     async unpair() {
       if (conn.state === 'connected') await conn.send('unpaired').catch(() => {});
-      await conn.stop(); unsub();
+      clearTimeout(timer); await conn.stop(); unsub();
       await deleteRoom(pairing, relayUrl).catch(() => {});
     },
-    dispose() { unsub(); return conn.stop(); },
+    dispose() { clearTimeout(timer); unsub(); return conn.stop(); },
   };
 }

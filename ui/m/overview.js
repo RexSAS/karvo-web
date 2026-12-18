@@ -13,6 +13,7 @@ import { moneyHtml, paintMoney } from '../money.js';
 import { esc } from '../html.js';
 import { openSheet } from './sheet.js';
 import { t, tn, locale } from './i18n.js';
+import { openLessonSummary } from './lessons.js';
 
 const sum = ls => ls.reduce((s, l) => s + l.durationMinutes, 0);
 const monthName = m => new Date(m + '-15').toLocaleString(locale(), { month: 'long', year: 'numeric' });
@@ -119,9 +120,10 @@ export function renderOverview(view, state, actions) {
       ${seasonsOpen ? bySeason.map((x, i) => { const older = bySeason[i + 1];
         return `<div class="m-mrow"><span class="name">${esc(seasonLabel({ startYear: x.y, startMonth: seasonStartMonth }))}</span><span class="h">${formatHours(x.minutes)}</span>
           <span class="sub">${esc(tn('lessonCount', x.n))}${older ? ` · ${x.minutes < older.minutes ? '−' : '+'}${formatHours(Math.abs(x.minutes - older.minutes))}` : ''}</span><span class="sub e">${pay.isSet ? moneyHtml(x.cents, 'gold') : ''}</span></div>`; }).join('') : ''}</div>` : ''}
-    ${months.length ? `<h2 class="m-h">${esc(t('months'))}</h2><div class="m-card">${months.map(m => {
+    ${months.length ? `<h2 class="m-h">${esc(t('months'))}</h2><div class="m-card m-trail">${months.map(m => {
       const ls = inScope.filter(l => monthOf(l.date) === m), ps = paidStatus(ls);
-      return `<button class="m-mrow" data-month="${m}"><span class="name">${esc(monthName(m))} ${ps === 'PAID' ? `<em class="paid">${esc(t('paid'))}</em>` : ps === 'PARTLY_PAID' ? `<em class="partly">${esc(t('partlyPaid'))}</em>` : ''}</span>
+      // Alpine Glass: the months as a trail, blue where paid, gold where something is still owed.
+      return `<button class="m-mrow" data-month="${m}" style="--trail:${ps === 'PAID' ? 'var(--primary)' : 'var(--gold)'}"><span class="name">${esc(monthName(m))} ${ps === 'PAID' ? `<em class="paid">${esc(t('paid'))}</em>` : ps === 'PARTLY_PAID' ? `<em class="partly">${esc(t('partlyPaid'))}</em>` : ''}</span>
         <span class="h">${formatHours(sum(ls))}</span><span class="sub">${esc(tn('lessonCount', ls.length))}</span><span class="sub e">${pay.isSet ? moneyHtml(pay.earnings(ls), 'gold') : ''}</span></button>`;
     }).join('')}</div>` : ''}`;
   view.querySelector('[data-eye]')?.addEventListener('click', actions.toggleMoney);
@@ -154,7 +156,7 @@ export function renderMonth(view, state, actions) {
     if (ps === 'PAID') { if (confirm(t('markUnpaidConfirm', monthName(month)))) state.source.markUnpaid(month).catch(failed); }
     else askPaidDate(month, d => state.source.markPaid(month, d).catch(failed));
   };
-  view.querySelectorAll('[data-id]').forEach(b => b.onclick = () => actions.edit(state.snapshot.lessons.find(l => l.id === Number(b.dataset.id))));
+  view.querySelectorAll('[data-id]').forEach(b => b.onclick = () => openLessonSummary(state.snapshot.lessons.find(l => l.id === Number(b.dataset.id)), state, actions));
   paintMoney(state.showMoney, view);
 }
 

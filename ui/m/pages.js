@@ -10,6 +10,7 @@ import { areaChart } from '../stats.js';
 import { esc } from '../html.js';
 import { openSheet } from './sheet.js';
 import { t, tn, locale } from './i18n.js';
+import { openLessonSummary } from './lessons.js';
 
 const KEVIN = '<img class="m-kevin" src="img/kevin-idle.svg" alt="" width="120" height="116">';
 const badgeName = b => (b ? t('badge_' + b.id) : t('badgeNone'));
@@ -65,7 +66,7 @@ export function renderStudent(view, state, actions) {
       ${m.lessons.map(l => `<button class="m-row" data-id="${l.id}"><span class="who">${esc(dayTitle(l.date))}</span><span class="dur">${formatHours(l.durationMinutes)}</span>
         ${l.notes ? `<span class="note">${esc(l.notes)}</span>` : ''}</button>`).join('')}`).join('')}`;
   view.querySelector('[data-eye]')?.addEventListener('click', actions.toggleMoney);
-  view.onclick = e => { const b = e.target.closest('.m-row'); if (b) actions.edit(lessons.find(l => l.id === Number(b.dataset.id))); };
+  view.onclick = e => { const b = e.target.closest('.m-row'); if (b) openLessonSummary(lessons.find(l => l.id === Number(b.dataset.id)), state, actions); };
   areaChart(view.querySelector('[data-c="six"]'), d.lastSixMonths, monthOf(today()), { setView: () => {} });
   paintMoney(state.showMoney, view);
 }

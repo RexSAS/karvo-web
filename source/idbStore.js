@@ -39,6 +39,7 @@ export function openStore() {
         loadKey: k => run('readonly', s => s.get(k)).then(v => v ?? null),
         saveKey: (k, v) => run('readwrite', s => s.put(v, k)),
         removeKey: k => run('readwrite', s => s.delete(k)),
+        keys: () => run('readonly', s => s.getAllKeys()),
         // The phone link record { roomId, secret, peerName, linkedAt } lives next to the snapshot.
         loadPairing: () => run('readonly', s => s.get('pairing')).then(v => v ?? null),
         savePairing: record => run('readwrite', s => s.put(record, 'pairing')),

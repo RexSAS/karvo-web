@@ -1,4 +1,6 @@
 // Backups of the PC's copy, like the Android app's: up to 3, newest first, each with its reason and lesson count.
+import { hasData } from '../domain/backup.js';
+
 export const MAX_BACKUPS = 3;
 const KEY = 'pcBackups';
 
@@ -11,7 +13,6 @@ export function addBackup(list, snapshot, reason, at = new Date()) {
 
 const day = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 /** The first phone sync of a day saves the previous copy first (never an empty one). */
-const hasData = s => s.lessons.length > 0 || (s.events ?? []).length > 0;
 export const needsSyncBackup = (list, current, at = new Date()) =>
   hasData(current) && !list.some(b => b.reason === 'sync' && day(new Date(b.createdAt)) === day(at));
 

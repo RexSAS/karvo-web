@@ -8,11 +8,11 @@ export const randomBytes = n => globalThis.crypto.getRandomValues(new Uint8Array
 export const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const fromB64url = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
-async function hkdf(secret, roomId, info) {
+export async function hkdf(secret, roomId, info) {
   const base = await subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']);
   return new Uint8Array(await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: roomId, info: enc.encode(info) }, base, 256));
 }
-const aesKey = raw => subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+export const aesKey = raw => subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 
 export async function deriveKeys(secret, roomId) {
   const [pc, phone, authPc, authPhone] = await Promise.all(

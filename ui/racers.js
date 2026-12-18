@@ -101,8 +101,10 @@ function racerPane(r, all, racer) {
 }
 
 // Each discipline's color, the most trained in gold, sessions without one grey: shared by the ring and the bars.
-const colorsOf = counts => { let next = 0; return new Map(counts.map(([d]) => [d, !d.trim() ? NONE : next++ === 0 ? 'var(--gold)' : SLICES[(next - 2) % SLICES.length]])); };
+export const colorsOf = counts => { let next = 0; return new Map(counts.map(([d]) => [d, !d.trim() ? NONE : next++ === 0 ? 'var(--gold)' : SLICES[(next - 2) % SLICES.length]])); };
 const label = d => d.trim() ? d : 'No discipline';
+// The words the ring and the grid use: English here, the iPhone passes its own (ui/m/athletes.js).
+const EN = { locale: 'en', label, disciplines: 'disciplines' };
 
 /** Sessions per month, as tall as the busiest month, each bar split by discipline (in the ring's order, most trained at the bottom). */
 function bars(months, perMonth, counts, color) {
@@ -118,8 +120,8 @@ function bars(months, perMonth, counts, color) {
 const key = (v, l) => `<div class="r-key"><b>${v}</b><span>${l}</span></div>`;
 
 /** The disciplines as a ring, the most trained in gold, with the legend and counts beside it. */
-function donut(counts, color) {
-  const parts = counts.map(([d, n]) => [label(d), n, color.get(d)]);
+export function donut(counts, color, w = EN) {
+  const parts = counts.map(([d, n]) => [w.label(d), n, color.get(d)]);
   const total = parts.reduce((t, p) => t + p[1], 0), S = 132, r = 50, C = 2 * Math.PI * r;
   let off = 0;
   const arcs = parts.map(([k, n, c]) => {
@@ -128,7 +130,7 @@ function donut(counts, color) {
     off += len; return a;
   }).join('');
   return `<div class="r-donut"><svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" role="img" aria-label="Disciplines">${arcs}
-      <text class="c1" x="${S / 2}" y="${S / 2 + 4}" text-anchor="middle">${parts.length}</text><text class="c2" x="${S / 2}" y="${S / 2 + 20}" text-anchor="middle">disciplines</text></svg>
+      <text class="c1" x="${S / 2}" y="${S / 2 + 4}" text-anchor="middle">${parts.length}</text><text class="c2" x="${S / 2}" y="${S / 2 + 20}" text-anchor="middle">${esc(w.disciplines)}</text></svg>
     <div class="leg">${parts.map(([k, n, c]) => `<div><i style="background:${c}"></i><span>${esc(k)}</span><b>${n}</b></div>`).join('')}</div></div>`;
 }
 
@@ -139,8 +141,8 @@ const ring = (k, n) => `<svg viewBox="0 0 30 30"><circle r="12" cx="15" cy="15"/
   stroke-dasharray="${(RING * k / n).toFixed(1)} ${RING.toFixed(1)}" transform="rotate(-90 15 15)"/><text x="15" y="19">${k}</text>` : ''}</svg>`;
 
 // Racers down (most present first), months across (opening on the newest): each racer's ring for the month.
-function grid(months, byRacer, picked) {
-  const name = ym => new Date(ym + '-15T12:00').toLocaleDateString('en', { month: 'short', year: 'numeric' });
+export function grid(months, byRacer, picked, w = EN) {
+  const name = ym => new Date(ym + '-15T12:00').toLocaleDateString(w.locale, { month: 'short', year: 'numeric' });
   // The opened racer's line: one band behind the name, the cells and the total (8 px padding + 26 px months + 34 px a line).
   const at = byRacer.findIndex(([r]) => r.id === picked);
   return `<div class="r-grid">${at >= 0 ? `<div class="r-band" style="top:${34 + at * 34}px"></div>` : ''}<div class="r-names"><div></div>${byRacer.map(([r]) => `<button data-r="${Number(r.id)}"${r.id === picked ? ' class="on"' : ''}>${esc(r.name)}</button>`).join('')}</div>

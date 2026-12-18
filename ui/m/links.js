@@ -6,6 +6,7 @@ import { esc } from '../html.js';
 import { openSheet } from './sheet.js';
 import { openScanner } from './scan.js';
 import { t } from './i18n.js';
+import { videoChunk } from './videos.js';
 
 const PAIR_TIMEOUT_MS = 15000;
 let ctx = null; // { state, actions, links: Map(roomId → link), pairings }
@@ -15,7 +16,9 @@ const visible = () => document.visibilityState === 'visible';
 function makeLink(pairing) {
   const { state, actions } = ctx;
   const link = createPhoneLink({ pairing: { ...pairing, peerName: pairing.pcName }, source: state.source, text: k => t(k),
-    onPcSync: () => actions.pcSynced(), appVersion: 'web-3', myName: 'iPhone' });
+    onPcSync: () => actions.pcSynced(), appVersion: 'web-3', myName: 'iPhone',
+    restore: actions.restoreFromPc, getMeta: () => state.meta,
+    videoChunk: (id, offset, length) => videoChunk(state.store, id, offset, length) });
   link.on('state', () => actions.render());
   link.on('gone', () => forget(pairing.roomId));
   return link;
@@ -64,7 +67,6 @@ async function pair(text) {
   if (result === 'connected') {
     ctx.pairings = [...ctx.pairings.filter(p => p.roomId !== pairing.roomId), pairing];
     await savePairings();
-    ctx.actions.pcSynced();
     return ctx.actions.flash(t('linked', qr.name));
   }
   link.dispose(); ctx.links.delete(pairing.roomId);

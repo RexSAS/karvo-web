@@ -1,1 +1,1 @@
-{ "type": "module", "private": true, "scripts": { "test": "node --test test/*.test.mjs" } }
+{ "type": "module", "private": true, "scripts": { "test": "node --test --test-concurrency=1 test/*.test.mjs" } }

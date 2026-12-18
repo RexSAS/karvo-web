@@ -8,7 +8,7 @@ test('every string exists in English and Italian', () => {
 });
 test('placeholders are filled', () => {
   setLang('it');
-  assert.equal(t('lastBackup', 3), 'Ultimo backup 3 giorni fa');
+  assert.equal(t('lastBackupDaysN', 3), 'Ultimo backup 3 giorni fa');
   setLang('en');
-  assert.equal(t('lastBackup', 3), 'Last backup 3 days ago');
+  assert.equal(t('lastBackupDaysN', 3), 'Last backup 3 days ago');
 });

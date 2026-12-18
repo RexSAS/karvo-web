@@ -1,0 +1,98 @@
+--- a/PRIVACY.md	2026-12-18 11:46:31.933466888 +0100
++++ b/PRIVACY.md	2026-12-18 11:46:31.942925218 +0100
+@@ -1,10 +1,10 @@
+ # Karvo privacy policy
+ 
+-*Last updated: 14 December 2026 (Athletes)* · [Italiano](#informativa-sulla-privacy-di-karvo)
++*Last updated: DATE (online backup on iPhone)* · [Italiano](#informativa-sulla-privacy-di-karvo)
+ 
+ Karvo is an app for ski instructors to log their lesson hours. It is developed by RexSAS. Karvo has **no accounts, no
+-analytics and no ads**, and keeps no copy of your data on any server: everything you enter stays on your phone, unless
+-you choose to link a PC (see *Linking a PC*).
++analytics and no ads**. Everything you enter stays on your phone, unless you choose to link a PC (see *Linking a PC*) or,
++on iPhone, to turn on the online backup (see *Online backup*).
+ 
+ ## What Karvo stores, and where
+ 
+@@ -59,15 +59,28 @@
+ between your phone and that PC while they are connected. Everything is **end-to-end encrypted** with a key shared only
+ by scanning the QR code: it travels through a relay we run on Cloudflare (`link.rxsas.it`), which forwards the encrypted
+ data without being able to read it and stores none of it. Cloudflare sees connection details such as IP addresses, under
+-the [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/). The PC keeps a read-only copy of your lessons
+-in its browser until you unlink it or clear the browser's data. Linking is optional; remove a PC at any time in
++the [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/). The PC keeps a read-only copy of them (from an
++iPhone also athletes with their notes, sessions and race results) in its browser until you unlink it or clear the browser's data. Linking is optional; remove a PC at any time in
+ Settings → Linked PCs.
+ 
++## Online backup (iPhone)
++
++The online backup is optional and off until you turn it on in Settings → Backup. While it's on, Karvo sends a copy of
++your data (lessons, rates, events, settings, and athletes with their notes, sessions and race results; not videos or
++original PDFs) to `link.rxsas.it`, on Cloudflare, after you change something. The copy is **encrypted on your iPhone
++before it leaves**. The key is kept on your iPhone, and is locked with a passkey in your iPhone's passwords or with a spare
++code you keep: **we can't read your data, and we can't recover it** if you lose both.
++
++The server stores the last 2 encrypted copies, their size and time, the locked key, a random number for the phone that
++saves, and a hash of the access token. There are no names, emails or accounts. To limit abuse it keeps a hash of your IP
++address for 24 hours when a new backup is made. *Turn off and delete* deletes everything at once; a backup not updated for
++24 months is deleted by itself. Cloudflare sees connection details such as IP addresses.
++
+ ## Your data, your control
+ 
+-Unless you link a PC or send a report, your data never leaves your phone, so we can't see, share, sell or delete it for you. You can export it as CSV,
++Unless you link a PC, turn on the online backup or send a report, your data never leaves your phone, so we can't see, share, sell or delete it for you. You can export it as CSV,
+ delete single lessons and moments in the app, or remove everything by uninstalling Karvo (moments in your gallery stay
+-until you delete them there). The student names you enter are your responsibility; they stay on your phone. The same goes for your athletes' names,
++until you delete them there). The student names you enter are your responsibility. The same goes for your athletes' names,
+ birth years and videos, which are often about children: keep and share them only as your club or the parents allow.
+ 
+ Karvo is meant for adult ski instructors and coaches and is not directed at children.
+@@ -81,11 +94,11 @@
+ 
+ # Informativa sulla privacy di Karvo
+ 
+-*Ultimo aggiornamento: 14 dicembre 2026 (Atleti)* · [English](#karvo-privacy-policy)
++*Ultimo aggiornamento: DATA (backup online su iPhone)* · [English](#karvo-privacy-policy)
+ 
+ Karvo è un'app per maestri di sci che registra le ore di lezione. È sviluppata da RexSAS. Karvo **non ha account,
+-statistiche d'uso né pubblicità** e non conserva copie dei tuoi dati su alcun server: tutto ciò che inserisci resta sul
+-tuo telefono, a meno che tu non scelga di collegare un PC (vedi *Collegare un PC*).
++statistiche d'uso né pubblicità**. Tutto ciò che inserisci resta sul tuo telefono, a meno che tu non scelga di collegare un
++PC (vedi *Collegare un PC*) o, su iPhone, di attivare il backup online (vedi *Backup online*).
+ 
+ ## Cosa salva Karvo, e dove
+ 
+@@ -142,16 +155,29 @@
+ vengono inviate tra il telefono e quel PC mentre sono connessi. Tutto è **cifrato end-to-end** con una chiave condivisa
+ solo scansionando il codice QR: passa attraverso un relay che gestiamo su Cloudflare (`link.rxsas.it`), che inoltra i
+ dati cifrati senza poterli leggere e non ne conserva nessuno. Cloudflare vede i dati di connessione, come gli indirizzi
+-IP, secondo la sua [informativa sulla privacy](https://www.cloudflare.com/privacypolicy/). Il PC conserva una copia di
+-sola lettura delle lezioni nel browser finché non lo scolleghi o non cancelli i dati del browser. Il collegamento è
++IP, secondo la sua [informativa sulla privacy](https://www.cloudflare.com/privacypolicy/). Il PC ne conserva una copia di
++sola lettura (da un iPhone anche atleti con le note, allenamenti e risultati delle gare) nel browser finché non lo scolleghi o non cancelli i dati del browser. Il collegamento è
+ facoltativo; puoi rimuovere un PC in qualsiasi momento da Impostazioni → PC collegati.
+ 
++## Backup online (iPhone)
++
++Il backup online è facoltativo e spento finché non lo attivi in Impostazioni → Backup. Quando è attivo, dopo ogni modifica
++Karvo invia una copia dei tuoi dati (lezioni, tariffe, eventi, impostazioni, e atleti con note, allenamenti e risultati
++delle gare; non i video né i PDF originali) a `link.rxsas.it`, su Cloudflare. La copia è **cifrata sul tuo iPhone prima di
++partire**. La chiave resta sul tuo iPhone ed è protetta da una passkey tra le password dell'iPhone o da un codice di riserva
++che conservi tu: **noi non possiamo leggere i tuoi dati, né recuperarli** se perdi entrambi.
++
++Il server conserva le ultime 2 copie cifrate, la loro dimensione e data, la chiave protetta, un numero casuale per il
++telefono che salva e un hash del codice di accesso. Nessun nome, email o account. Per limitare gli abusi, quando si crea un
++nuovo backup conserva per 24 ore un hash del tuo indirizzo IP. *Spegni ed elimina* cancella tutto subito; un backup non
++aggiornato per 24 mesi viene cancellato da solo. Cloudflare vede i dati di connessione, come gli indirizzi IP.
++
+ ## I tuoi dati, sotto il tuo controllo
+ 
+-Se non colleghi un PC e non invii segnalazioni, i tuoi dati non lasciano mai il telefono, quindi non possiamo vederli, condividerli, venderli né cancellarli per te.
++Se non colleghi un PC, non attivi il backup online e non invii segnalazioni, i tuoi dati non lasciano mai il telefono, quindi non possiamo vederli, condividerli, venderli né cancellarli per te.
+ Puoi esportarli in CSV, eliminare singole lezioni e momenti nell'app, oppure rimuovere tutto disinstallando Karvo (i
+ momenti nella galleria restano finché non li elimini da lì). I nomi degli allievi che inserisci sono sotto la tua
+-responsabilità e restano sul tuo telefono. Lo stesso vale per nomi, anni di nascita e video dei tuoi atleti, spesso
++responsabilità. Lo stesso vale per nomi, anni di nascita e video dei tuoi atleti, spesso
+ bambini: conservali e condividili solo come consentono la tua società e i genitori.
+ 
+ Karvo è pensata per maestri di sci e allenatori adulti e non è rivolta ai bambini.
