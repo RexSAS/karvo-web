@@ -2,7 +2,7 @@
 // here now is kept as a copy first, so a restore can be undone from the same list.
 import { readBackup, contents, hasData } from '../../domain/backup.js';
 import { pickTextFile } from '../files.js';
-import { onlineAvailable, onlineCopies, openFromOnline } from './online.js';
+import { onlineCopies, openFromOnline } from './online.js';
 import { openSheet } from './sheet.js';
 import { esc } from '../html.js';
 import { t, tn, locale } from './i18n.js';
@@ -24,7 +24,7 @@ export async function openRestore(state, actions, found = null, done = () => {})
     : (await state.source.copies().catch(() => [])).map(c => ({ backup: c.backup, label: t(REASONS[c.reason] ?? 'copyDay') }));
   const s = openSheet(`<div><h3>${esc(t('restoreTitle'))}</h3><div data-list></div>
     <p class="m-err" data-msg role="status"></p>
-    ${onlineAvailable && !found ? `<button class="btn m-wide" data-online>${esc(t('restoreOnline'))}</button>` : ''}
+    ${!found ? `<button class="btn m-wide" data-online>${esc(t('restoreOnline'))}</button>` : ''}
     <div class="btns"><button class="btn" data-close>${esc(t('close'))}</button>${found ? '' : `<button class="btn primary" data-file>${esc(t('restoreFile'))}</button>`}</div></div>`);
   const say = k => { s.el.querySelector('[data-msg]').textContent = t(k); };
   const open = input => {

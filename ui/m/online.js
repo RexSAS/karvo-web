@@ -8,10 +8,7 @@ import { openSheet } from './sheet.js';
 import { esc } from '../html.js';
 import { t, tn, locale } from './i18n.js';
 
-// Not for everyone until the passkey has been tried on a real iPhone (tools/passkey-test.html), the relay is deployed and
-// PRIVACY.md says it (docs/privacy-online-backup.patch): then RELEASED = true.
-const RELEASED = false, LOCAL = globalThis.location?.hostname === 'localhost';
-export const onlineAvailable = RELEASED || LOCAL;
+const LOCAL = globalThis.location?.hostname === 'localhost'; // tests and the preview use `wrangler dev`
 const BASE = LOCAL ? 'http://localhost:8799' : 'https://link.rxsas.it';
 
 const DAY = 864e5, SETTLE_MS = 5000, RETRY_MS = 60000, REFRESH_DAYS = 30, FAILING_DAYS = 3, ASK_AGAIN_DAYS = 30;
@@ -23,7 +20,6 @@ const soon = (ms = SETTLE_MS) => { clearTimeout(timer); timer = setTimeout(() =>
 const changedAt = () => ctx.state.source.changedAt ?? '';
 
 export async function startOnline(state, actions) {
-  if (!onlineAvailable) return;
   ctx = { state, actions };
   rec = await state.store.loadKey('online').catch(() => null);
   state.source.subscribe(() => soon());
