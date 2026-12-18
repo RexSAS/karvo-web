@@ -1,5 +1,17 @@
 [
   {
+    "id": "iphone-updated-2026-12-18",
+    "title": {
+      "en": "Karvo for iPhone, all new",
+      "it": "Karvo per iPhone, tutta nuova"
+    },
+    "text": {
+      "en": "The iPhone version is online and updated: the Alpine Glass look, Athletes with videos and races, and a new, safer backup.\nOn an iPhone, open karvo.rxsas.it in Safari and add it to the Home Screen.",
+      "it": "La versione per iPhone è online e aggiornata: il nuovo stile Alpine Glass, gli Atleti con video e gare, e un nuovo backup più sicuro.\nSu un iPhone apri karvo.rxsas.it in Safari e aggiungila alla schermata Home."
+    },
+    "kevin": "idle"
+  },
+  {
     "id": "athletes-on-pc-2026-12-17",
     "title": {
       "en": "Your athletes, now on the PC",
