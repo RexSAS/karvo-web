@@ -1,5 +1,48 @@
 [
   {
+    "id": "karvo-4-1-tour",
+    "pages": [
+      {
+        "title": {
+          "en": "A whole day on one page",
+          "it": "Una giornata in una pagina"
+        },
+        "text": {
+          "en": "All the lessons of a day are now together, and you add new ones right there.",
+          "it": "Tutte le lezioni di un giorno ora stanno insieme, e quelle nuove le aggiungi lì."
+        }
+      },
+      {
+        "title": {
+          "en": "One question at a time",
+          "it": "Una domanda alla volta"
+        },
+        "text": {
+          "en": "Karvo asks, you tap the answer. Then on to the next lesson.",
+          "it": "Karvo chiede, tu tocchi la risposta. Poi via con la prossima lezione."
+        }
+      },
+      {
+        "title": {
+          "en": "Hold to move, slide to delete",
+          "it": "Tieni premuto per spostare, scorri per eliminare"
+        },
+        "text": {
+          "en": "Put the day in order with a finger, then relax.",
+          "it": "Metti in ordine la giornata con un dito, poi riposati."
+        },
+        "kevin": "sleepy"
+      }
+    ],
+    "button": {
+      "en": "Try it",
+      "it": "Provala",
+      "open": "new-lesson"
+    },
+    "big": true,
+    "from": "4.1"
+  },
+  {
     "id": "iphone-updated-2026-12-18",
     "title": {
       "en": "Karvo for iPhone, all new",
