@@ -27,8 +27,3 @@ export function todayIn(timeZone, at = new Date()) {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at); }
   catch { return today(); }
 }
-
-/** The Christmas holidays, 8 December to 6 January, as Android's isChristmas: Kevin wears his Christmas hat. */
-export const isChristmas = date => date.slice(5) >= '12-08' || date.slice(5) <= '01-06';
-/** Kevin saying hello (his everyday pose), dressed for the day. */
-export const kevinIdle = (date = today()) => `img/kevin-${isChristmas(date) ? 'xmas' : 'idle'}.svg`;

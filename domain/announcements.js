@@ -10,7 +10,7 @@ export function compareVersions(a, b) {
 }
 
 const inLang = (o, lang) => (o && typeof o === 'object' && ((lang === 'it' && o.it) || o.en)) || null;
-const KEVINS = ['idle', 'sleepy', 'athletes', 'xmas', 'none'];
+const KEVINS = ['idle', 'sleepy', 'athletes', 'none'];
 
 /** The announcements to show today to this version ([version] as Android's, e.g. "4.0.2"), in [lang] ("it" or English). */
 export function parseAnnouncements(json, lang, version, today) {
