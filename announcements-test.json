@@ -1,5 +1,80 @@
 [
   {
+    "id": "tour-test-2026-12-20",
+    "pages": [
+      {
+        "title": {
+          "en": "A whole day on one page",
+          "it": "Una giornata in una pagina"
+        },
+        "text": {
+          "en": "All the lessons of a day are now together, and you add new ones right there.",
+          "it": "Tutte le lezioni di un giorno ora stanno insieme, e quelle nuove le aggiungi lì."
+        }
+      },
+      {
+        "title": {
+          "en": "One question at a time",
+          "it": "Una domanda alla volta"
+        },
+        "text": {
+          "en": "Karvo asks, you tap the answer. Then on to the next lesson.",
+          "it": "Karvo chiede, tu tocchi la risposta. Poi via con la prossima lezione."
+        }
+      },
+      {
+        "title": {
+          "en": "Hold to move, slide to delete",
+          "it": "Tieni premuto per spostare, scorri per eliminare"
+        },
+        "text": {
+          "en": "Put the day in order with a finger, then relax.",
+          "it": "Metti in ordine la giornata con un dito, poi riposati."
+        },
+        "kevin": "sleepy"
+      }
+    ],
+    "button": {
+      "en": "Try it",
+      "it": "Provala",
+      "open": "new-lesson"
+    },
+    "big": true
+  },
+  {
+    "id": "athletes-test-2026-12-20",
+    "title": {
+      "en": "Do you coach a team?",
+      "it": "Alleni una squadra?"
+    },
+    "text": {
+      "en": "Plan training, mark who's there and film your athletes.",
+      "it": "Prepara gli allenamenti, segna le presenze e filma i tuoi atleti."
+    },
+    "button": {
+      "en": "Open Athletes",
+      "it": "Apri Atleti",
+      "open": "athletes"
+    },
+    "kevin": "athletes"
+  },
+  {
+    "id": "pc-test-2026-12-20",
+    "title": {
+      "en": "Karvo on the big screen",
+      "it": "Karvo sul grande schermo"
+    },
+    "text": {
+      "en": "Link your phone and see your season on the PC.",
+      "it": "Collega il telefono e guarda la stagione sul PC."
+    },
+    "button": {
+      "en": "Open Karvo Web",
+      "it": "Apri Karvo Web",
+      "url": "https://karvo.rxsas.it"
+    }
+  },
+  {
     "id": "big-test-2026-12-14",
     "title": {
       "en": "Karvo 4.0 is here",
