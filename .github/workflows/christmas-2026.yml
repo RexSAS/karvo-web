@@ -1,0 +1,41 @@
+# Adds the Merry Christmas announcement to announcements.json on 25 December 2026 at 00:05 in Italy (and again a few hours
+# later, in case GitHub skipped the first run: it's only ever added once). Run by hand, it adds it to
+# announcements-test.json, which only Karvo Test reads. After Christmas 2026 this file can be deleted.
+name: Christmas announcement
+on:
+  schedule:
+    - cron: '5 23 24 12 *'
+    - cron: '35 3 25 12 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Add the announcement
+        env:
+          FILE: ${{ github.event_name == 'schedule' && 'announcements.json' || 'announcements-test.json' }}
+          GH_TOKEN: ${{ github.token }}
+          NEWS: |
+            {
+              "id": "christmas-2026",
+              "title": { "en": "Merry Christmas!", "it": "Buon Natale!" },
+              "text": { "en": "Happy holidays and great snow from Kevin and Karvo.", "it": "Buone feste e buona neve da Kevin e da Karvo." },
+              "kevin": "xmas",
+              "until": "2026-12-26"
+            }
+        run: |
+          set -eu
+          if [ "$(date -u +%Y)" != 2026 ]; then echo "Not 2026: nothing to do."; exit 0; fi
+          if ! jq -e 'any(.[]; .id == "christmas-2026")' "$FILE" > /dev/null; then
+            jq --argjson news "$NEWS" '[$news] + .' "$FILE" > new.json
+            mv new.json "$FILE"
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "feat(news): Merry Christmas" -- "$FILE"
+            git push
+          fi
+          # A push made by a workflow doesn't publish the site by itself.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
