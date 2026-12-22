@@ -3,6 +3,7 @@ export const CSV_HEADER = 'date,student,duration_minutes,duration_hours,notes,pa
 const HEADER_V1 = 'date,student,duration_minutes,duration_hours,notes';
 const HEADER_V2 = HEADER_V1 + ',paid_on'; // before rates
 import { MAX_DURATION_MINUTES } from './validate.js';
+import { properName } from './stats.js';
 
 export class BackupFormatError extends Error {
   constructor(line, reason) { super(`Line ${line}: ${reason}`); this.line = line; this.reason = reason; }
@@ -40,7 +41,7 @@ export function parseLessonsCsv(text, rateId = () => null) {
     if (f.length !== count) throw new BackupFormatError(line, `Expected ${count} fields, found ${f.length}`);
     const [date, studentText, minutesText, , notesText] = f, paidOn = f[5] ?? '', rate = f[6]?.trim() ?? '';
     if (!isDate(date)) throw new BackupFormatError(line, `Invalid date "${date}"`);
-    const student = studentText.trim();
+    const student = properName(studentText.trim());
     if (!student) throw new BackupFormatError(line, 'Missing student');
     const minutes = /^\d+$/.test(minutesText) ? Number(minutesText) : NaN;
     if (!(minutes >= 1 && minutes <= MAX_DURATION_MINUTES)) throw new BackupFormatError(line, `Invalid duration "${minutesText}"`);

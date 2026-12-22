@@ -3,6 +3,7 @@
 import { markPaid, markUnpaid } from '../domain/paid.js';
 import { planImport } from '../domain/importPlan.js';
 import { validateLesson, MAX_DURATION_MINUTES } from '../domain/validate.js';
+import { properName } from '../domain/stats.js';
 import { hasData, isFresh, makeBackup, readBackup } from '../domain/backup.js';
 import { partsReader, toParts } from './pack.js';
 import { createConnection, deleteRoom, RELAY_URL } from './connection.js';
@@ -28,7 +29,7 @@ function checkLesson(l, text) {
   const errors = validateLesson(l.student, Math.floor(m / 60), m % 60);
   if (m > MAX_DURATION_MINUTES && !errors.includes('DurationTooLong')) errors.push('DurationTooLong');
   if (errors.length) throw new Refused(errors.map(text).join(' · '));
-  return { id: l.id, date: l.date, durationMinutes: m, student: l.student.trim(), notes: l.notes?.trim() || null, paidOn: l.paidOn ?? null, rateId: l.rateId ?? null };
+  return { id: l.id, date: l.date, durationMinutes: m, student: properName(l.student.trim()), notes: l.notes?.trim() || null, paidOn: l.paidOn ?? null, rateId: l.rateId ?? null };
 }
 
 function checkEvent(e, text) {

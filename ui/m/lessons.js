@@ -5,10 +5,10 @@ import { lessonsInScope } from './overview.js';
 import { rateMarkHtml, rateFlagsHtml, readRateFlag, rateChipsHtml } from '../rates.js';
 import { formatHours, monthOf, today } from '../../domain/dates.js';
 import { validateLesson, parseDurationField } from '../../domain/validate.js';
-import { filterLessons } from '../../domain/stats.js';
+import { filterLessons, properName } from '../../domain/stats.js';
 import { paidStatus } from '../../domain/paid.js';
 import { upcomingDays, MAX_EVENT } from '../../domain/events.js';
-import { esc } from '../html.js';
+import { esc, fixNameLive } from '../html.js';
 import { newsCardsHtml } from './news.js';
 import { openSummary } from './summary.js';
 import { studentKey } from '../../domain/stats.js';
@@ -202,6 +202,7 @@ export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete, p
       err.textContent = ''; drawPicks();
     }
   };
+  fixNameLive($('#ml-student'));
   $('[data-del]')?.addEventListener('click', () => { if (confirm(t('deleteConfirm'))) run(() => onDelete(lesson.id)); });
   $('form').onsubmit = e => {
     e.preventDefault();
@@ -210,7 +211,7 @@ export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete, p
     const errors = validateLesson(student, h, m);
     if (!date) { err.textContent = t('pickDate'); return; }
     if (errors.length) { err.textContent = errors.map(x => t(x)).join(' · '); return; }
-    run(() => onSave({ ...(lesson ?? { paidOn: null }), date, student: student.trim(), durationMinutes: h * 60 + m, notes: $('#ml-notes').value.trim() || null,
+    run(() => onSave({ ...(lesson ?? { paidOn: null }), date, student: properName(student.trim()), durationMinutes: h * 60 + m, notes: $('#ml-notes').value.trim() || null,
       rateId: readRateFlag(s.el, lesson?.rateId ?? null) }));
   };
   return s;

@@ -1,6 +1,7 @@
 // Add / edit / delete one lesson. Read-only sources open it with every input disabled.
 import { validateLesson, parseDurationField } from '../domain/validate.js';
-import { esc } from './html.js';
+import { properName } from '../domain/stats.js';
+import { esc, fixNameLive } from './html.js';
 import { READ_ONLY_TIP } from './lessons.js';
 import { rateFlagsHtml, readRateFlag } from './rates.js';
 import { STRINGS } from './m/i18n.js';
@@ -35,6 +36,7 @@ export function openLessonDialog({ lesson = null, defaultDate, studentNames, rea
   const close = () => { d.close(); d.remove(); };
   const run = async fn => { try { await fn(); close(); } catch (e) { err.textContent = e.message; } };
   $('[data-cancel]').onclick = close;
+  fixNameLive($('#l-student'));
   d.addEventListener('cancel', e => { e.preventDefault(); close(); });
   $('[data-del]')?.addEventListener('click', () => { if (confirm('Delete this lesson?')) run(() => onDelete(lesson.id)); });
   $('form').onsubmit = e => {
@@ -45,7 +47,7 @@ export function openLessonDialog({ lesson = null, defaultDate, studentNames, rea
     const errors = validateLesson(student, h, m);
     if (!date) { err.textContent = 'Pick a date'; return; }
     if (errors.length) { err.textContent = errors.map(x => MESSAGES[x]).join(' · '); return; }
-    run(() => onSave({ ...(lesson ?? { paidOn: null }), date, student: student.trim(), durationMinutes: h * 60 + m, notes: $('#l-notes').value.trim() || null,
+    run(() => onSave({ ...(lesson ?? { paidOn: null }), date, student: properName(student.trim()), durationMinutes: h * 60 + m, notes: $('#l-notes').value.trim() || null,
       rateId: readRateFlag(d, lesson?.rateId ?? null) }));
   };
   d.showModal();

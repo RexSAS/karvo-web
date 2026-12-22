@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { students, seasonStats, studentKey, filterLessons } from '../domain/stats.js';
+import { students, seasonStats, studentKey, properName, liveName, filterLessons } from '../domain/stats.js';
 
 const L = (id, date, student, durationMinutes = 60) => ({ id, date, durationMinutes, student, notes: null, paidOn: null });
 const season = { startYear: 2025, startMonth: 11 };
@@ -53,4 +53,29 @@ test('filterLessons: student or notes, any case, and the paid state', () => {
   assert.deepEqual(ids('', true), [2]);
   assert.deepEqual(ids('anna', false), [1]);
   assert.deepEqual(ids(''), [1, 2, 3]);
+});
+
+test('properName: a name in capitals is written normally (same cases as Android)', () => {
+  for (const [typed, expected] of [
+    ["ROSSI MARIO", "Rossi Mario"],
+    ["ROSSI Mario", "Rossi Mario"],
+    ["MARIA GRAZIA D'ANGELO-DE LUCA", "Maria Grazia D'Angelo-De Luca"],
+    ["Mario DE LUCA", "Mario De Luca"],
+    ["NICOLÒ ÀLVAREZ", "Nicolò Àlvarez"],
+    ["McDonald Anna", "McDonald Anna"],
+    ["mario rossi", "mario rossi"],
+    ["JP", "JP"],
+    ["Anna MB", "Anna MB"],
+  ]) assert.equal(properName(typed), expected);
+});
+
+test('liveName: fixed at once when pasted, at the end of the word when typed (same cases as Android)', () => {
+  for (const [old, now, shown] of [
+    ["", "ROSSI MARIO", "Rossi Mario"],
+    ["Anna ", "Anna ROSSI", "Anna Rossi"],
+    ["Mario Bianchi", "ROSSI", "Rossi"],
+    ["MARI", "MARIO", "MARIO"],
+    ["MARIO", "MARIO ", "Mario "],
+    ["MARIO", "MARI", "MARI"],
+  ]) assert.equal(liveName(old, now), shown);
 });

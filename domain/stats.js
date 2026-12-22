@@ -5,6 +5,22 @@ import { seasonMonths, seasonOf, seasonLabel } from './seasons.js';
 const TOP = 4;
 export const studentKey = name => name.trim().toLowerCase();
 
+/** As Android properName: "ROSSI MARIO" → "Rossi Mario"; mixed case ("McDonald") and capitals of one or two letters ("JP") stay. */
+export function properName(name) {
+  const word = /[\p{L}\p{M}]+/gu, caps = w => w === w.toUpperCase();
+  if (!(name.match(word) ?? []).some(w => w.length > 2 && caps(w))) return name;
+  return name.replace(word, w => caps(w) ? w[0] + w.slice(1).toLowerCase() : w);
+}
+
+/** As Android liveName: properName while a field changes, at once for pasted text, at the end of the word for typed text. */
+export function liveName(old, now) {
+  let start = 0, end = 0;
+  while (start < old.length && start < now.length && old[start] === now[start]) start++;
+  while (end < old.length - start && end < now.length - start && old.at(-1 - end) === now.at(-1 - end)) end++;
+  const added = now.slice(start, now.length - end);
+  return added.length > 1 || /[^\p{L}]/u.test(added) ? properName(now) : now;
+}
+
 /** As Android filterLessons: student or notes contain the query (any case) and, when paid is true/false, that paid state. */
 /** onRate: null, or a test for the rate filter (domain/rates.js rateTest). */
 export function filterLessons(lessons, query, paid = null, onRate = null) {
