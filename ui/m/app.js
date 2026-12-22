@@ -26,7 +26,7 @@ import { startOnline, onlineBanner, onlineWorks } from './online.js';
 import { makeBackup, hasData, isFresh } from '../../domain/backup.js';
 import { Refused } from '../../link/phoneSide.js';
 import { startLinks } from './links.js';
-import { fetchNews, openBigNews } from './news.js';
+import { fetchNews, openBigNews, renderNews } from './news.js';
 import { renderAthletes, renderSetup, renderAthlete, openSessionForm, ATHLETE_ICON } from './athletes.js';
 import { videoKey } from './videos.js';
 import { shareFile } from '../files.js';
@@ -91,12 +91,14 @@ const picks = () => ({ lessons: state.snapshot.lessons, picks: state.meta.quickP
 
 export const actions = {
   setTab(tab) { state.tab = tab; state.cal = null; state.page = null; state.flash = null; state.selected = null; state.athSel = null; render(); },
-  /** An inner page of Overview ({ kind: 'badges' } or { kind: 'student', key }); null goes back. */
+  /** An inner page of Overview ({ kind: 'badges' } or { kind: 'student', key }), Athletes or Settings; null goes back, to where the tab was. */
   openPage(page) {
     const view = document.querySelector('.m-view');
     if (page && state.page) state.page.scroll = view.scrollTop;
-    state.tab = !page ? state.tab : ATH_PAGES.has(page.kind) ? 'athletes' : 'overview'; state.page = page; state.athSel = null;
-    view.scrollTop = 0; render(); view.scrollTop = page?.scroll ?? 0;
+    const tab = !page ? state.tab : page.kind === 'news' ? 'settings' : ATH_PAGES.has(page.kind) ? 'athletes' : 'overview';
+    if (page && !state.page) state.tabScroll = tab === state.tab ? view.scrollTop : 0;
+    state.tab = tab; state.page = page; state.athSel = null;
+    view.scrollTop = 0; render(); view.scrollTop = (page ? page.scroll : state.tabScroll) ?? 0;
   },
   /** Holding a session or an athlete starts selecting with it; each tap then adds or removes one. null stops. */
   athSelect(id) {
@@ -232,7 +234,7 @@ export const actions = {
     if (place === 'backups') document.querySelector('.m-view [data-backup]').closest('.m-card').scrollIntoView();
   },
   /** A news card's ✕ (or a big one's page closed): never shown again. */
-  closeNews(id) { return saveMeta({ ...state.meta, newsClosed: [...(state.meta.newsClosed ?? []), id] }); },
+  closeNews(id) { if (!state.meta.newsClosed?.includes(id)) return saveMeta({ ...state.meta, newsClosed: [...(state.meta.newsClosed ?? []), id] }); },
   get state() { return state; },
   render: () => render({ keepFocus: true }),
 };
@@ -268,10 +270,10 @@ function render({ keepFocus = false } = {}) {
   if (state.tab === 'athletes' && !state.snapshot.racers?.on) { state.tab = 'lessons'; state.page = null; }
   const nav = screen.querySelector('.m-tabs');
   if (nav.dataset.tabs !== tabs().join()) { nav.dataset.tabs = tabs().join(); nav.innerHTML = tabs().map(k => `<button data-tab="${k}">${ICONS[k]}<span></span></button>`).join(''); }
-  const cal = state.tab === 'lessons' && state.cal, page = (state.tab === 'overview' || state.tab === 'athletes') && state.page;
+  const cal = state.tab === 'lessons' && state.cal, page = state.tab !== 'lessons' && state.page;
   const athlete = page?.kind === 'athlete' && state.snapshot.racers?.squad.find(x => x.id === page.id);
   const student = page?.kind === 'student' && students(state.snapshot.lessons).find(s => studentKey(s.name) === page.key);
-  screen.querySelector('.m-head h1').textContent = cal ? t('calendar') : page ? (page.kind === 'badges' ? t('badges') : page.kind === 'month' ? monthName(page.month) : page.kind === 'setup' ? t('athRacersSetup') : page.kind === 'athlete' ? athlete?.name ?? '' : page.kind === 'race' ? t('athRace') : page.kind === 'standings' ? page.circuit : page.kind === 'racer' ? page.name : student?.name ?? '') : titles[state.tab];
+  screen.querySelector('.m-head h1').textContent = cal ? t('calendar') : page ? (page.kind === 'badges' ? t('badges') : page.kind === 'news' ? t('newsTitle') : page.kind === 'month' ? monthName(page.month) : page.kind === 'setup' ? t('athRacersSetup') : page.kind === 'athlete' ? athlete?.name ?? '' : page.kind === 'race' ? t('athRace') : page.kind === 'standings' ? page.circuit : page.kind === 'racer' ? page.name : student?.name ?? '') : titles[state.tab];
   screen.querySelector('[data-setup]').hidden = state.tab !== 'athletes' || !!page || !!state.athSel;
   screen.querySelector('[data-back]').hidden = !cal && !page;
   screen.querySelector('[data-cal]').hidden = state.tab !== 'lessons' || !!cal;
@@ -294,7 +296,7 @@ function render({ keepFocus = false } = {}) {
   const view = screen.querySelector('.m-view');
   const focused = keepFocus && document.activeElement?.classList.contains('m-search') ? document.activeElement.selectionStart : null;
   const scroll = view.scrollTop;
-  (cal ? renderCalendar : page ? { badges: renderBadges, student: renderStudent, month: renderMonth, setup: renderSetup, athlete: renderAthlete, race: renderRace, standings: renderStandings, racer: renderRacer }[page.kind]
+  (cal ? renderCalendar : page ? { badges: renderBadges, student: renderStudent, month: renderMonth, setup: renderSetup, athlete: renderAthlete, race: renderRace, standings: renderStandings, racer: renderRacer, news: renderNews }[page.kind]
     : { lessons: renderLessons, athletes: renderAthletes, overview: renderOverview, settings: renderSettings }[state.tab])(view, state, actions);
   view.scrollTop = scroll;
   if (focused != null) { const s = view.querySelector('.m-search'); s.focus(); s.setSelectionRange(focused, focused); }

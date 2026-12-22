@@ -2,6 +2,7 @@
 // %1, %2 are filled by t(key, ...args).
 export const STRINGS = {
   en: {
+    newsTitle: 'News from Karvo', newsHint: 'What’s new and tips, also the ones you closed', newsEmpty: 'No news right now.',
     // The New lessons page (the texts of Android's)
     newLessons: "New lessons",
     yesterday: "Yesterday",
@@ -316,6 +317,7 @@ export const STRINGS = {
     restoreOnline: "From online backup",
   },
   it: {
+    newsTitle: 'Novità da Karvo', newsHint: 'Annunci e consigli, anche quelli che hai chiuso', newsEmpty: 'Nessuna novità al momento.',
     // The New lessons page (the texts of Android's)
     newLessons: "Nuove lezioni",
     yesterday: "Ieri",

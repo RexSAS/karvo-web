@@ -15,8 +15,10 @@ const KEVIN = { idle: kevinIdle(), xmas: 'img/kevin-xmas.svg', sleepy: 'img/kevi
 /** An announcement's Kevin: a drawing made after this version comes from the site (sw.js keeps it for offline); the usual one stands in. */
 const kevinHtml = (a, cls, size) => (KEVIN[a.kevin] ? `<img class="${cls}" src="${a.drawing ? `kevin/${a.drawing}.svg` : KEVIN[a.kevin]}" ${a.drawing ? `onerror="this.onerror=null;this.src='${KEVIN.idle}'"` : ''} alt="" ${size}>` : '');
 
-/** Today's announcements not closed yet, from the kept file. */
-export const shownNews = meta => parseAnnouncements(meta.newsFile ?? '[]', getLang(), NEWS_VERSION, today()).filter(a => !(meta.newsClosed ?? []).includes(a.id));
+/** Today's announcements from the kept file, also the closed ones: the News from Karvo page. */
+const allNews = meta => parseAnnouncements(meta.newsFile ?? '[]', getLang(), NEWS_VERSION, today());
+/** Those not closed yet. */
+export const shownNews = meta => allNews(meta).filter(a => !(meta.newsClosed ?? []).includes(a.id));
 
 /** Its button: a place in Karvo (data-open, see actions.openPlace) or a link. */
 const buttonHtml = (a, cls) => (!a.button ? '' : a.open ? `<button class="${cls}" data-open="${a.open}">${esc(a.button)}</button>`
@@ -41,11 +43,27 @@ export async function fetchNews() {
   } catch { return null; }
 }
 
-/** The first big announcement not seen yet, as a page like What's new, or several to swipe through with the button on the
- * last one; closing it (or its button) is for good. */
+/** The first big announcement not seen yet opens by itself, once. */
 export function openBigNews(meta, onClose, onOpenPlace) {
   const a = shownNews(meta).find(x => x.big);
-  if (!a || document.querySelector('.m-sheet, .m-new')) return;
+  if (a && !document.querySelector('.m-sheet, .m-new')) openNews(a, onClose, onOpenPlace);
+}
+
+/** News from Karvo (from Settings): every current announcement, to read again. */
+export function renderNews(view, { meta }, actions) {
+  const news = allNews(meta);
+  view.innerHTML = news.map(a => `<button class="m-card m-newsrow" data-read="${esc(a.id)}">${kevinHtml(a, 'kevin', 'width="48" height="46"')}
+    <span>${a.title ? `<b>${esc(a.title)}</b><small>${esc(a.text)}</small>` : `<b>${esc(a.text)}</b>`}</span><i aria-hidden="true">›</i></button>`).join('')
+    || `<div class="m-empty">${esc(t('newsEmpty'))}</div>`;
+  view.onclick = e => {
+    const a = news.find(x => x.id === e.target.closest('[data-read]')?.dataset.read);
+    if (a) openNews(a, actions.closeNews, actions.openPlace);
+  };
+}
+
+/** An announcement as a page like What's new, or several to swipe through with the button on the last one; closing it (or
+ * its button) takes it off Lessons for good. */
+function openNews(a, onClose, onOpenPlace) {
   const n = a.pages.length;
   // All the pages lie side by side, so the sheet is as tall as the longest one and never jumps.
   const { el, close } = openSheet(`<div class="m-start m-bignews"><div class="pages">${a.pages.map(p => `<section>${kevinHtml(p, 'kevin up', 'width="150" height="145"')}

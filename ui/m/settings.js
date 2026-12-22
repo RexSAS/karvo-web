@@ -43,6 +43,7 @@ export function renderSettings(view, state, actions) {
     <div class="m-card" data-links></div>
     <div class="m-card"><div class="row"><button class="btn" data-report>${esc(t('reportProblem'))}</button><button class="btn" data-my-reports>${esc(t('myReports'))}</button></div>
       <p class="m-note">${esc(t('reportProblemHint'))}</p></div>
+    <button class="m-card m-newsrow" data-news-page><span><b>${esc(t('newsTitle'))}</b><small>${esc(t('newsHint'))}</small></span><i aria-hidden="true">›</i></button>
     <div class="m-card"><button class="btn" data-tour>${esc(t('tourAgain'))}</button>
       <div class="m-about"><a class="m-link" href="${PRIVACY_URL}" target="_blank" rel="noopener">${esc(t('privacy'))}</a>
       <span class="m-note">${esc(t('version', APP_VERSION))}</span></div></div>`;
@@ -88,6 +89,7 @@ export function renderSettings(view, state, actions) {
       catch (e) { actions.flash(e.message, true); }
     };
   };
+  $('[data-news-page]').onclick = () => actions.openPage({ kind: 'news' });
   $('[data-tour]').onclick = () => actions.tour();
   $('[data-report]').onclick = () => { const s = openSheet(reportFormHtml(t)); wireReport(s.el, t, `${APP_VERSION} iPhone`, s.close); };
   $('[data-my-reports]').onclick = () => { const s = openSheet('<form novalidate></form>'); showMyReports(s.el, t, s.close); };
