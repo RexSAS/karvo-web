@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 const root = new URL('..', import.meta.url).pathname;
 const skip = new Set(['docs', 'test', 'tools', 'relay', 'node_modules', '.git', '.github', '.superpowers', '.claude', 'CNAME', 'package.json', 'sw.js', '.gitignore']);
-// pdf.js (2 MB) is only for race results: the fetch handler keeps it once used, instead of everyone downloading it.
-const lazy = f => f.startsWith('vendor/pdfjs/');
+// pdf.js (2 MB) is only for race results, and kevin/ for the news that use it: the fetch handler keeps them once used.
+const lazy = f => f.startsWith('vendor/pdfjs/') || f.startsWith('kevin/');
 // git's list, not the disk: local scratch files (fake-phone.json…) must never end up in the offline cache.
 const files = execSync('git ls-files --cached --others --exclude-standard', { cwd: root, encoding: 'utf8' }).trim().split('\n')
   .filter(f => !skip.has(f) && !skip.has(f.split('/')[0]) && !lazy(f)).sort();

@@ -12,12 +12,15 @@ export const NEWS_VERSION = '4.2';
 
 const KEVIN = { idle: kevinIdle(), xmas: 'img/kevin-xmas.svg', sleepy: 'img/kevin-sleepy.svg', athletes: 'img/kevin-athletes.svg' };
 
+/** An announcement's Kevin: a drawing made after this version comes from the site (sw.js keeps it for offline); the usual one stands in. */
+const kevinHtml = (a, cls, size) => (KEVIN[a.kevin] ? `<img class="${cls}" src="${a.drawing ? `kevin/${a.drawing}.svg` : KEVIN[a.kevin]}" ${a.drawing ? `onerror="this.onerror=null;this.src='${KEVIN.idle}'"` : ''} alt="" ${size}>` : '');
+
 /** Today's announcements not closed yet, from the kept file. */
 export const shownNews = meta => parseAnnouncements(meta.newsFile ?? '[]', getLang(), NEWS_VERSION, today()).filter(a => !(meta.newsClosed ?? []).includes(a.id));
 
 /** The cards on Lessons (not the big ones). */
 export function newsCardsHtml(meta) {
-  return shownNews(meta).filter(a => !a.big).map(a => `<div class="m-card m-news">${KEVIN[a.kevin] ? `<img class="kevin" src="${KEVIN[a.kevin]}" alt="" width="72" height="70">` : ''}
+  return shownNews(meta).filter(a => !a.big).map(a => `<div class="m-card m-news">${kevinHtml(a, 'kevin', 'width="72" height="70"')}
     <div class="txt">${a.title ? `<h3>${esc(a.title)}</h3>` : ''}<p>${esc(a.text).replace(/\n/g, '<br>')}</p>
       ${a.button ? `<a class="go" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.button)}</a>` : ''}</div>
     <button class="m-icon x" data-news-close="${esc(a.id)}" aria-label="${esc(t('close'))}">✕</button></div>`).join('');
@@ -38,7 +41,7 @@ export async function fetchNews() {
 export function openBigNews(meta, onClose) {
   const a = shownNews(meta).find(x => x.big);
   if (!a || document.querySelector('.m-sheet')) return;
-  const { el, close } = openSheet(`<div class="m-start m-bignews">${KEVIN[a.kevin] ? `<img class="kevin up" src="${KEVIN[a.kevin]}" alt="" width="150" height="145">` : ''}
+  const { el, close } = openSheet(`<div class="m-start m-bignews">${kevinHtml(a, 'kevin up', 'width="150" height="145"')}
     ${a.title ? `<h3 class="up">${esc(a.title)}</h3>` : ''}<p class="up">${esc(a.text).replace(/\n/g, '<br>')}</p>
     <div class="btns">${a.button ? `<a class="btn primary" href="${esc(a.url)}" target="_blank" rel="noopener" data-done>${esc(a.button)}</a>` : ''}<button class="btn ${a.button ? '' : 'primary'}" data-done>OK</button></div></div>`, { onClose: () => onClose(a.id) });
   el.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', close));

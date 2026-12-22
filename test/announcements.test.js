@@ -21,3 +21,11 @@ test('announcements: language, until, below, https buttons, Kevin', () => {
   assert.deepEqual(parseAnnouncements('{oops', 'en', '4.0', '2026-12-17'), []);
   assert.ok(compareVersions('4.10', '4.9') > 0 && compareVersions('4.0', '4.0.0') === 0);
 });
+
+test('a Kevin this version doesn’t know is a drawing to download (same cases as Android)', () => {
+  const kevin = name => { const [a] = parseAnnouncements(JSON.stringify([{ id: 'k', text: { en: 'x' }, kevin: name }]), 'en', '4.2', '2026-12-17'); return [a.kevin, a.drawing]; };
+  assert.deepEqual(kevin('easter-2027'), ['idle', 'easter-2027']);
+  assert.deepEqual(kevin('Sleepy'), ['sleepy', null]);
+  assert.deepEqual(kevin('../secrets'), ['idle', null]);
+  assert.deepEqual(kevin(''), ['idle', null]);
+});
