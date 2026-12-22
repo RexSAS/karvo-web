@@ -9,6 +9,7 @@ import { openSheet } from './sheet.js';
 import { today } from '../../domain/dates.js';
 import { esc } from '../html.js';
 import { renderLessons, openLessonSheet, openEventSheet, DEFAULT_PICKS } from './lessons.js';
+import { openNewLessons } from './newLessons.js';
 import { renderCalendar } from './calendar.js';
 import { today as todayDate, monthOf } from '../../domain/dates.js';
 import { mergeEvents, eventsOn } from '../../domain/events.js';
@@ -86,7 +87,7 @@ async function saveMeta(next) {
 }
 
 // The hour shortcuts are this iPhone's own (like Android's), kept with the reminders in meta.
-const picks = () => ({ lessons: state.snapshot.lessons, picks: state.meta.quickPicks ?? DEFAULT_PICKS, onPicks: list => saveMeta({ ...state.meta, quickPicks: list }) });
+const picks = () => ({ lessons: state.snapshot.lessons, picks: state.meta.quickPicks ?? DEFAULT_PICKS, onPicks: actions.setPicks });
 
 export const actions = {
   setTab(tab) { state.tab = tab; state.cal = null; state.page = null; state.flash = null; state.selected = null; state.athSel = null; render(); },
@@ -154,7 +155,7 @@ export const actions = {
   },
   toggleMoney() { state.showMoney = !state.showMoney; glint(state.showMoney); render(); },
   add() {
-    openLessonSheet({ names: students(state.snapshot.lessons).map(s => s.name), pay: payOf(state.snapshot), ...picks(), onSave: l => state.source.addLesson(l) });
+    openNewLessons(state, actions);
   },
   edit(lesson) {
     openLessonSheet({ lesson, names: students(state.snapshot.lessons).map(s => s.name), pay: payOf(state.snapshot), ...picks(),
@@ -178,7 +179,8 @@ export const actions = {
     try { await actions.putBack(() => ({ ...emptySnapshot(), ...backup.data }), backup.settings); } catch { alert(t('saveFailed')); return false; }
     return true;
   },
-  toast: text => toast(text, 'OK', () => {}),
+  toast: (text, action = 'OK', onAction = () => {}) => toast(text, action, onAction),
+  setPicks: list => saveMeta({ ...state.meta, quickPicks: list }),
   /** From a linked PC, onto an empty iPhone (checked again inside the change); its few notes stay. Throws if it can't. */
   restoreFromPc: backup => actions.putBack(s => {
     if (!isFresh(s)) throw new Refused(t('phoneNotEmpty'));
@@ -402,5 +404,8 @@ export async function startIphone() {
   refreshNews();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshNews(); });
   state.links = await startLinks(state, actions);
+  // New lessons not saved when iOS closed the app: their page comes back with them.
+  const kept = await state.store.loadKey('newLessons').catch(() => null);
+  if (kept) openNewLessons(state, actions, kept);
   setInterval(() => render(), 60 * 60 * 1000); // reminders move on while the app stays open
 }

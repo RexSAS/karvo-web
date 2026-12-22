@@ -914,3 +914,73 @@ body.m:not(.classic) .m-toast button { color: #1E6CB3; }
 .m-head button:focus, .m-head button:focus-visible, .m-head select:focus, .m-head select:focus-visible { outline: none; }
 .m-search:focus, .m-search:focus-visible { outline: none; }
 .p-tools kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin: 0 2px; border-radius: 6px; border: 1px solid var(--line); border-bottom-width: 2px; color: var(--muted); font: 600 12px/1 var(--disp); }
+
+/* New lessons on the iPhone (ui/m/newLessons.js): a page over the app, on the same backdrop. */
+body.m-new-open .m-screen { visibility: hidden; }
+.m-new { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+.m-new .n-page { flex: 1; overflow: hidden auto; -webkit-overflow-scrolling: touch; padding: 0 16px 24px; }
+.n-title { display: flex; align-items: center; }
+.n-title h2 { flex: 1; margin: 0; font: 500 32px/1.2 var(--disp); }
+.n-title small { font: 16px system-ui, -apple-system, sans-serif; color: var(--muted); }
+.n-title [aria-expanded="true"] { color: var(--gold); }
+.n-day { padding-bottom: 12px; border-bottom: 1px solid; border-image: linear-gradient(90deg, var(--gold), transparent) 1; }
+.n-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.n-days small { color: var(--muted); font-size: 12px; }
+.n-cell { min-height: 44px; padding: 7px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 16px; border: 1px solid transparent; font: 500 20px/1.2 var(--disp); }
+.n-cell small { font-family: system-ui, -apple-system, sans-serif; }
+.n-cell.today span { color: var(--gold); }
+.n-cell.ahead span { color: var(--muted); }
+.n-cell[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 10%, transparent); border-color: color-mix(in srgb, var(--ink) 24%, transparent); }
+.n-cell i { width: 5px; height: 5px; border-radius: 50%; }
+.n-cell i.on { background: var(--primary); }
+.n-paid { color: var(--gold); }
+.n-rows { padding: 6px 0 12px; position: relative; }
+.n-rows::after { content: ""; position: absolute; left: 21px; bottom: 0; height: 12px; border-left: 2px dashed var(--gold); opacity: .75; }
+.n-rows:empty::after { display: none; }
+.n-row { position: relative; --red: 0; }
+.n-bin { position: absolute; left: 10px; top: 18px; width: 28px; height: 28px; color: #FF3B3B; opacity: var(--red); transform: scale(calc(.3 + .7 * var(--red))); }
+.n-slide { display: grid; grid-template-columns: 1fr 48px; align-items: center; position: relative; border-radius: 20px; background: rgb(255 59 59 / calc(.16 * var(--red))); }
+/* The trail: a dot in the rate's colour on a line; dashed gold from the last one down to the + box. */
+.n-slide::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--trail); opacity: .4; }
+.n-slide::after { content: ""; position: absolute; left: 17px; top: 27px; width: 10px; height: 10px; border-radius: 50%; background: var(--trail); }
+.n-row:first-child .n-slide::before { top: 32px; }
+.n-row:last-child .n-slide::before { top: 40px; width: 0; background: none; border-left: 2px dashed var(--gold); opacity: .75; }
+.n-main { display: flex; align-items: center; gap: 8px; min-width: 0; height: 64px; padding: 0 0 0 46px; text-align: left; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.n-main * { pointer-events: none; } /* a touch belongs to the button: its text may be redrawn while a finger is on it */
+.n-main .who { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
+.n-main .who, .n-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-main small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.n-main .dur { font: 500 18px/1.2 var(--disp); font-variant-numeric: tabular-nums; }
+.n-main .bad { color: var(--error); }
+.n-end { display: grid; place-items: center; color: var(--muted); }
+.n-end .m-icon { color: inherit; }
+.n-end svg { width: 20px; height: 20px; }
+.n-check { color: var(--primary); display: grid; }
+.n-edit { grid-column: 1 / -1; padding-left: 46px; }
+.n-edit .n-glass { margin: 2px 0 14px; }
+.n-row.lifted { z-index: 2; }
+.n-row.lifted .n-slide { background: var(--s4); box-shadow: 0 12px 28px #0008; }
+.n-row.lifted .n-slide::before { opacity: 0; }
+.n-glass { display: block; padding: 14px 16px 16px; border-radius: 24px; background: var(--glass); border: 1px solid #FFFFFF1F; }
+body.m.glass .n-glass { background: #14204A99; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.n-glass label { display: block; color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
+.n-glass h3 { margin: 0 0 12px; font: 500 24px/1.25 var(--disp); overflow-wrap: anywhere; }
+.n-glass .m-note { margin: 0 0 2px; }
+.n-glass .m-picks:empty, .n-glass .m-err:empty { display: none; }
+.n-glass .m-picks { margin: 12px 0; }
+.n-glass .chip { min-height: 44px; padding: 6px 16px; font-size: 15px; color: var(--ink); }
+.m-picks .chip.last { border: 1.5px solid var(--gold); }
+.n-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.n-top { display: flex; align-items: center; justify-content: space-between; margin: -6px -10px 4px; }
+.n-top .m-icon { color: var(--muted); }
+.n-dots { display: flex; gap: 6px; }
+.n-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--outline); }
+.n-dots .on { width: 20px; background: var(--gold); }
+.n-next { width: 100%; min-height: 50px; margin-top: 12px; font-weight: 600; }
+.n-add { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 0 20px; border: 1.5px dashed color-mix(in srgb, var(--gold) 70%, transparent); border-radius: 24px; font-size: 16px; font-weight: 600; text-align: left; }
+.n-add b { color: var(--gold); font: 300 34px/1 var(--disp); }
+.n-hint { margin: 12px 0 0; text-align: center; color: var(--muted); font-size: 12px; }
+.n-save { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
+.n-save .btn { width: 100%; min-height: 54px; font-size: 17px; }
+.n-save .btn:not(:disabled) { box-shadow: 0 0 22px #F4C06A66; }
+.n-save .btn:disabled { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }

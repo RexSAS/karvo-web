@@ -140,6 +140,42 @@ export function openLessonSummary(lesson, state, actions) {
   });
 }
 
+/**
+ * The hour shortcuts: tap one to [set] the hours; + keeps those typed ([get]) as a new one; hold one to delete it.
+ * [last]: the length to outline in gold, given a button of its own if it isn't a shortcut. Returns the redraw.
+ */
+export function wirePicks(el, { picks, onPicks, get, set, last = null, onError }) {
+  const chip = p => `<button type="button" class="chip${p === last ? ' last' : ''}" data-pick="${p}" aria-pressed="${p === get()}"${p === last ? ` aria-label="${esc(`${formatHours(p)}, ${t('lastTime')}`)}"` : ''}>${formatHours(p)}</button>`;
+  const draw = () => {
+    el.innerHTML = [...(last && !picks.includes(last) ? [last] : []), ...picks].map(chip).join('')
+      + (picks.length < MAX_PICKS ? `<button type="button" class="chip" data-pick-add aria-label="${esc(t('addShortcut'))}" title="${esc(t('addShortcut'))}">+</button>` : '');
+  };
+  draw();
+  let hold = null, held = false;
+  el.ontouchstart = e => {
+    const b = e.target.closest('[data-pick]'); held = false;
+    if (!b || !picks.includes(Number(b.dataset.pick))) return;
+    hold = setTimeout(() => {
+      held = true; navigator.vibrate?.(10);
+      if (confirm(t('deleteShortcut', formatHours(Number(b.dataset.pick))))) { picks = picks.filter(p => p !== Number(b.dataset.pick)); onPicks(picks); draw(); }
+    }, 500);
+  };
+  el.ontouchmove = el.ontouchend = () => clearTimeout(hold);
+  el.oncontextmenu = e => e.preventDefault();
+  el.onclick = e => {
+    if (held) { held = false; return; }
+    const b = e.target.closest('[data-pick]');
+    if (b) { set(Number(b.dataset.pick)); draw(); return; }
+    if (e.target.closest('[data-pick-add]')) {
+      const v = get();
+      if (!(v > 0 && v <= 24 * 60)) { onError(t('shortcutInvalid')); return; }
+      if (!picks.includes(v)) { picks = [...picks, v]; onPicks(picks); }
+      onError(''); draw();
+    }
+  };
+  return draw;
+}
+
 export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete, picks = DEFAULT_PICKS, onPicks = () => {}, lessons = [] }) {
   const s = openSheet(`<form novalidate>
     <h3>${esc(t(lesson ? 'editLesson' : 'newLesson'))}</h3>
@@ -171,37 +207,11 @@ export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete, p
   };
   paidNote();
   $('#ml-date').addEventListener('change', paidNote);
-  // Hour shortcuts: tap one to fill hours and minutes; + keeps what's in the fields as a new one; hold one to delete it.
-  const fields = () => parseDurationField($('#ml-h').value) * 60 + parseDurationField($('#ml-m').value);
-  const drawPicks = () => {
-    const cur = fields();
-    $('.m-picks').innerHTML = picks.map(p => `<button type="button" class="chip" data-pick="${p}" aria-pressed="${p === cur}">${formatHours(p)}</button>`).join('')
-      + (picks.length < MAX_PICKS ? `<button type="button" class="chip" data-pick-add aria-label="${esc(t('addShortcut'))}" title="${esc(t('addShortcut'))}">+</button>` : '');
-  };
-  drawPicks();
-  $('#ml-h').oninput = $('#ml-m').oninput = drawPicks;
-  let hold = null, held = false;
-  $('.m-picks').ontouchstart = e => {
-    const b = e.target.closest('[data-pick]'); if (!b) return;
-    held = false;
-    hold = setTimeout(() => {
-      held = true; navigator.vibrate?.(10);
-      if (confirm(t('deleteShortcut', formatHours(Number(b.dataset.pick))))) { picks = picks.filter(p => p !== Number(b.dataset.pick)); onPicks(picks); drawPicks(); }
-    }, 500);
-  };
-  $('.m-picks').ontouchmove = $('.m-picks').ontouchend = () => clearTimeout(hold);
-  $('.m-picks').oncontextmenu = e => e.preventDefault();
-  $('.m-picks').onclick = e => {
-    if (held) { held = false; return; }
-    const b = e.target.closest('[data-pick]');
-    if (b) { const v = Number(b.dataset.pick); $('#ml-h').value = Math.floor(v / 60); $('#ml-m').value = v % 60; drawPicks(); return; }
-    if (e.target.closest('[data-pick-add]')) {
-      const v = fields();
-      if (!(v > 0 && v <= 24 * 60)) { err.textContent = t('shortcutInvalid'); return; }
-      if (!picks.includes(v)) { picks = [...picks, v]; onPicks(picks); }
-      err.textContent = ''; drawPicks();
-    }
-  };
+  const h = $('#ml-h'), m = $('#ml-m');
+  h.oninput = m.oninput = wirePicks($('.m-picks'), {
+    picks, onPicks, get: () => parseDurationField(h.value) * 60 + parseDurationField(m.value),
+    set: v => { h.value = Math.floor(v / 60); m.value = v % 60; }, onError: text => { err.textContent = text; },
+  });
   fixNameLive($('#ml-student'));
   $('[data-del]')?.addEventListener('click', () => { if (confirm(t('deleteConfirm'))) run(() => onDelete(lesson.id)); });
   $('form').onsubmit = e => {

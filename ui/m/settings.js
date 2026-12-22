@@ -14,7 +14,7 @@ import { payOf } from '../../domain/rates.js';
 import { parseRacersCsv, mergeRacers } from '../../domain/racersCsv.js';
 import { emptyRacers } from '../../domain/racers.js';
 
-export const APP_VERSION = 'web-17';
+export const APP_VERSION = 'web-18';
 const PRIVACY_URL = 'https://github.com/RexSAS/Karvo/blob/main/PRIVACY.md';
 
 export function renderSettings(view, state, actions) {
