@@ -2,9 +2,10 @@
 import { openSheet } from './sheet.js';
 import { esc } from '../html.js';
 import { t } from './i18n.js';
+import { kevinIdle } from '../../domain/dates.js';
 
 // Kevin, the Karvo penguin, comes out of the snow to say hello (the SVG carries its own small animation).
-const KEVIN = '<img class="m-kevin" src="img/kevin-idle.svg" alt="" width="150" height="145">';
+const KEVIN = `<img class="m-kevin" src="${kevinIdle()}" alt="" width="150" height="145">`;
 const up = (html, i) => html.replace(/^<(\w+)/, `<$1 class="up" style="--d:${i * 80}ms"`); // staggered entrance
 
 const num = v => Number(String(v ?? '').replace(/^web-/, '')) || null;

@@ -3,7 +3,7 @@ import { BADGES, badgeProgress } from '../../domain/badges.js';
 import { seasonOf, seasonLabel, seasonMonths } from '../../domain/seasons.js';
 import { studentDetail } from '../../domain/stats.js';
 import { payOf } from '../../domain/rates.js';
-import { formatHours, monthOf, today } from '../../domain/dates.js';
+import { formatHours, kevinIdle, monthOf, today } from '../../domain/dates.js';
 import { badgeSvg } from '../badge.js';
 import { moneyHtml, paintMoney } from '../money.js';
 import { areaChart } from '../stats.js';
@@ -12,7 +12,7 @@ import { openSheet } from './sheet.js';
 import { t, tn, locale } from './i18n.js';
 import { openLessonSummary } from './lessons.js';
 
-const KEVIN = '<img class="m-kevin" src="img/kevin-idle.svg" alt="" width="120" height="116">';
+const KEVIN = `<img class="m-kevin" src="${kevinIdle()}" alt="" width="120" height="116">`;
 const badgeName = b => (b ? t('badge_' + b.id) : t('badgeNone'));
 const sum = ls => ls.reduce((s, l) => s + l.durationMinutes, 0);
 const monthTitle = m => new Date(m + '-15').toLocaleString(locale(), { month: 'long', year: 'numeric' });

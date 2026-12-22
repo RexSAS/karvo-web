@@ -2,15 +2,15 @@
 // coming back to it), kept for offline, and shown as a card on Lessons with Kevin (✕ closes it for good) or, marked big,
 // as a page once at start. No notifications: a Home Screen web app can't post them without a server.
 import { parseAnnouncements } from '../../domain/announcements.js';
-import { today } from '../../domain/dates.js';
+import { kevinIdle, today } from '../../domain/dates.js';
 import { openSheet } from './sheet.js';
 import { esc } from '../html.js';
 import { t, getLang } from './i18n.js';
 
 /** The Android version whose announcements the iPhone matches (for "below"). */
-export const NEWS_VERSION = '4.1';
+export const NEWS_VERSION = '4.2';
 
-const KEVIN = { idle: 'img/kevin-idle.svg', sleepy: 'img/kevin-sleepy.svg', athletes: 'img/kevin-athletes.svg' };
+const KEVIN = { idle: kevinIdle(), xmas: 'img/kevin-xmas.svg', sleepy: 'img/kevin-sleepy.svg', athletes: 'img/kevin-athletes.svg' };
 
 /** Today's announcements not closed yet, from the kept file. */
 export const shownNews = meta => parseAnnouncements(meta.newsFile ?? '[]', getLang(), NEWS_VERSION, today()).filter(a => !(meta.newsClosed ?? []).includes(a.id));
