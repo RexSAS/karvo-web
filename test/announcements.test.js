@@ -29,3 +29,17 @@ test('a Kevin this version doesn’t know is a drawing to download (same cases a
   assert.deepEqual(kevin('../secrets'), ['idle', null]);
   assert.deepEqual(kevin(''), ['idle', null]);
 });
+
+test('several pages, places in Karvo, and only for newer versions (same cases as Android)', () => {
+  const tour = JSON.stringify([{ id: 'tour', from: '4.1', button: { en: 'Try it', it: 'Provala', open: 'new-lesson' },
+    pages: [{ title: { en: 'One' }, text: { en: 'First' } }, { text: { en: 'Second', it: 'Seconda' }, kevin: 'sleepy' }] },
+  { id: 'unknown', text: { en: 'x' }, button: { en: 'Go', open: 'moon' } },
+  { id: 'gap', text: { en: 'x' }, pages: [{ title: { en: 'No text' } }] },
+  { id: 'empty', pages: [] }]);
+  const all = parseAnnouncements(tour, 'it', '4.1', '2026-12-17'), [a, unknown] = all;
+  assert.equal(all.length, 2);
+  assert.deepEqual(a.pages, [{ title: 'One', text: 'First', kevin: 'idle', drawing: null }, { title: null, text: 'Seconda', kevin: 'sleepy', drawing: null }]);
+  assert.deepEqual([a.title, a.text, a.button, a.open, a.big], ['One', 'First', 'Provala', 'new-lesson', true]);
+  assert.equal(unknown.button, null);
+  assert.deepEqual(parseAnnouncements(tour, 'en', '4.0.2', '2026-12-17').map(x => x.id), ['unknown']);
+});

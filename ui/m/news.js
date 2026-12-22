@@ -18,11 +18,15 @@ const kevinHtml = (a, cls, size) => (KEVIN[a.kevin] ? `<img class="${cls}" src="
 /** Today's announcements not closed yet, from the kept file. */
 export const shownNews = meta => parseAnnouncements(meta.newsFile ?? '[]', getLang(), NEWS_VERSION, today()).filter(a => !(meta.newsClosed ?? []).includes(a.id));
 
+/** Its button: a place in Karvo (data-open, see actions.openPlace) or a link. */
+const buttonHtml = (a, cls) => (!a.button ? '' : a.open ? `<button class="${cls}" data-open="${a.open}">${esc(a.button)}</button>`
+  : `<a class="${cls}" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.button)}</a>`);
+
 /** The cards on Lessons (not the big ones). */
 export function newsCardsHtml(meta) {
   return shownNews(meta).filter(a => !a.big).map(a => `<div class="m-card m-news">${kevinHtml(a, 'kevin', 'width="72" height="70"')}
     <div class="txt">${a.title ? `<h3>${esc(a.title)}</h3>` : ''}<p>${esc(a.text).replace(/\n/g, '<br>')}</p>
-      ${a.button ? `<a class="go" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.button)}</a>` : ''}</div>
+      ${buttonHtml(a, 'go')}</div>
     <button class="m-icon x" data-news-close="${esc(a.id)}" aria-label="${esc(t('close'))}">✕</button></div>`).join('');
 }
 
@@ -37,12 +41,34 @@ export async function fetchNews() {
   } catch { return null; }
 }
 
-/** The first big announcement not seen yet, as a page like What's new; closing it (or its button) is for good. */
-export function openBigNews(meta, onClose) {
+/** The first big announcement not seen yet, as a page like What's new, or several to swipe through with the button on the
+ * last one; closing it (or its button) is for good. */
+export function openBigNews(meta, onClose, onOpenPlace) {
   const a = shownNews(meta).find(x => x.big);
-  if (!a || document.querySelector('.m-sheet')) return;
-  const { el, close } = openSheet(`<div class="m-start m-bignews">${kevinHtml(a, 'kevin up', 'width="150" height="145"')}
-    ${a.title ? `<h3 class="up">${esc(a.title)}</h3>` : ''}<p class="up">${esc(a.text).replace(/\n/g, '<br>')}</p>
-    <div class="btns">${a.button ? `<a class="btn primary" href="${esc(a.url)}" target="_blank" rel="noopener" data-done>${esc(a.button)}</a>` : ''}<button class="btn ${a.button ? '' : 'primary'}" data-done>OK</button></div></div>`, { onClose: () => onClose(a.id) });
-  el.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', close));
+  if (!a || document.querySelector('.m-sheet, .m-new')) return;
+  const n = a.pages.length;
+  // All the pages lie side by side, so the sheet is as tall as the longest one and never jumps.
+  const { el, close } = openSheet(`<div class="m-start m-bignews"><div class="pages">${a.pages.map(p => `<section>${kevinHtml(p, 'kevin up', 'width="150" height="145"')}
+      ${p.title ? `<h3 class="up">${esc(p.title)}</h3>` : ''}<p class="up">${esc(p.text).replace(/\n/g, '<br>')}</p></section>`).join('')}</div>
+    ${n > 1 ? `<div class="n-dots" role="img">${'<i></i>'.repeat(n)}</div>` : ''}<div class="btns"></div></div>`, { onClose: () => onClose(a.id) });
+  const pages = el.querySelector('.pages'), dots = el.querySelector('.n-dots'), btns = el.querySelector('.btns');
+  let at = -1;
+  const show = i => {
+    if (i === at) return;
+    at = i;
+    [...pages.children].forEach((p, j) => p.setAttribute('aria-hidden', j !== i));
+    dots?.setAttribute('aria-label', `${i + 1}/${n}`);
+    [...(dots?.children ?? [])].forEach((d, j) => d.classList.toggle('on', j === i));
+    btns.innerHTML = i < n - 1 ? `<button class="btn" data-done>${esc(t('tourSkip'))}</button><button class="btn primary" data-next>${esc(t('tourNext'))}</button>`
+      : a.button ? `<button class="btn" data-done>${esc(t('close'))}</button>${buttonHtml(a, 'btn gold')}` : '<button class="btn primary" data-done>OK</button>';
+  };
+  show(0);
+  pages.onscroll = () => show(Math.max(0, Math.min(n - 1, Math.round(pages.scrollLeft / pages.clientWidth))));
+  btns.onclick = e => {
+    if (e.target.closest('[data-next]')) return pages.scrollTo({ left: (at + 1) * pages.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const place = e.target.closest('[data-open]')?.dataset.open;
+    if (!e.target.closest('button, a')) return;
+    close();
+    if (place) onOpenPlace(place);
+  };
 }

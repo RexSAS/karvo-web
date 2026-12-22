@@ -225,6 +225,12 @@ export const actions = {
       sh.el.querySelector('[data-ok]').onclick = () => { sh.close(); actions.openPage({ kind: 'setup' }); };
     }, () => alert(t('saveFailed')));
   },
+  /** An announcement's button: a place in Karvo. Switched off, Athletes is turned on in Settings. */
+  openPlace(place) {
+    actions.setTab({ 'new-lesson': 'lessons', athletes: state.snapshot.racers?.on ? 'athletes' : 'settings', overview: 'overview' }[place] ?? 'settings');
+    if (place === 'new-lesson') actions.add();
+    if (place === 'backups') document.querySelector('.m-view [data-backup]').closest('.m-card').scrollIntoView();
+  },
   /** A news card's ✕ (or a big one's page closed): never shown again. */
   closeNews(id) { return saveMeta({ ...state.meta, newsClosed: [...(state.meta.newsClosed ?? []), id] }); },
   get state() { return state; },
@@ -243,7 +249,7 @@ async function sweepFiles() {
 async function refreshNews() {
   const file = await fetchNews();
   if (file != null && file !== state.meta.newsFile) await saveMeta({ ...state.meta, newsFile: file });
-  openBigNews(state.meta, id => actions.closeNews(id));
+  openBigNews(state.meta, id => actions.closeNews(id), place => actions.openPlace(place));
 }
 
 const monthName = m => new Date(m + '-15').toLocaleString(locale(), { month: 'long', year: 'numeric' });

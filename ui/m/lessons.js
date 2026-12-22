@@ -112,6 +112,8 @@ export function renderLessons(view, state, actions) {
     if (e.target.closest('[data-sel-rate]')) return actions.rateSelected();
     const x = e.target.closest('[data-news-close]');
     if (x) return actions.closeNews(x.dataset.newsClose);
+    const place = e.target.closest('[data-open]');
+    if (place) return actions.openPlace(place.dataset.open);
     const n = e.target.closest('[data-event],[data-event-new]');
     if (n) return actions.editEvent(n.dataset.event ? Number(n.dataset.event) : null);
     const b = e.target.closest('.m-row');

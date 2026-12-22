@@ -752,6 +752,11 @@ body.m.glass .m-trail .m-mrow { border-top: 0; box-shadow: inset 0 -1px #FFFFFF1
 .m-bignews { text-align: center; }
 .m-bignews .kevin { width: 150px; height: auto; margin: 4px auto 0; display: block; }
 .m-bignews p { color: var(--muted); line-height: 1.45; }
+.m-bignews .pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; }
+.m-bignews .pages::-webkit-scrollbar { display: none; }
+.m-bignews .pages section { flex: none; width: 100%; padding: 0 16px; scroll-snap-align: start; scroll-snap-stop: always; }
+.m-bignews .n-dots { justify-content: center; margin-top: 14px; }
+.m-news button.go { font-size: inherit; text-align: left; }
 .m-bignews .btns a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 /* A summary to read before editing (lessons, sessions, races): big title, figure tiles, facts, notes; the pencil edits. */
 .m-summary .head { display: flex; align-items: flex-start; gap: 8px; }
