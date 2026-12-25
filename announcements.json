@@ -1,5 +1,18 @@
 [
   {
+    "id": "christmas-2026",
+    "title": {
+      "en": "Merry Christmas!",
+      "it": "Buon Natale!"
+    },
+    "text": {
+      "en": "Happy holidays and great snow from Kevin and Karvo.",
+      "it": "Buone feste e buona neve da Kevin e da Karvo."
+    },
+    "kevin": "xmas",
+    "until": "2026-12-26"
+  },
+  {
     "id": "karvo-4-1-tour",
     "pages": [
       {
