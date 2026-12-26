@@ -1,7 +1,7 @@
 // Offline cache for the iPhone app (and the PC site): every shipped file is cached on install, then served from the
 // cache while a fresh copy is fetched in the background, so a new release shows on the next launch.
 // FILES and VERSION are rewritten by `node tools/update-sw.mjs` (test/sw.test.js checks the list).
-const VERSION = 105;
+const VERSION = 106;
 const FILES = [
   './',
   'announcements-test.json',
@@ -97,7 +97,6 @@ const FILES = [
   'ui/report.js',
   'ui/ridges.js',
   'ui/settings.js',
-  'ui/share.js',
   'ui/splash.js',
   'ui/statement.js',
   'ui/stats.js',

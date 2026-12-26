@@ -1,5 +1,7 @@
 <!doctype html>
-<!-- Where the "Share Karvo" button of an announcement leads: the phone's share sheet with the Google Play link. -->
+<!-- Where the "Share Karvo" button of an announcement leads: the phone's share sheet with the Google Play link.
+     All in this one file, with the English texts in the page: a phone that opened the site before still has older copies of
+     the other scripts (the browser's cache, sw.js), and a script importing something new from them wouldn't start. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -11,13 +13,37 @@
 </head>
 <body>
 <section class="phone-page">
-  <img id="kevin" src="img/kevin-idle.svg" alt="" width="150" height="145">
-  <h1 id="title"></h1>
-  <p id="body"></p>
-  <button class="btn primary" id="share"></button>
-  <a class="btn" id="play"></a>
+  <img src="img/kevin-idle.svg" alt="" width="150" height="145">
+  <h1 id="title">Share Karvo</h1>
+  <p id="body">Know a ski instructor? Send them Karvo: it’s free on Google Play.</p>
+  <button class="btn primary" id="share">Share</button>
+  <a class="btn" id="play" style="color:var(--ink)" href="https://play.google.com/store/apps/details?id=com.karvo">Open on Google Play</a>
   <p id="done" role="status"></p>
 </section>
-<script type="module" src="ui/share.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var it = (navigator.language || '').indexOf('it') === 0, url = $('play').href;
+  var text = it ? 'Karvo, il registro delle lezioni per maestri di sci. Gratis su Google Play:' : 'Karvo, the lesson log for ski instructors. Free on Google Play:';
+  if (it) {
+    document.documentElement.lang = 'it';
+    document.title = $('title').textContent = 'Condividi Karvo';
+    $('body').textContent = 'Conosci un maestro di sci? Mandagli Karvo: è gratis su Google Play.';
+    $('share').textContent = 'Condividi';
+    $('play').textContent = 'Apri su Google Play';
+  }
+  if (!navigator.share) $('share').textContent = it ? 'Copia il link' : 'Copy the link';
+  function copy() {
+    var shown = function () { $('done').textContent = url; };
+    if (!navigator.clipboard) return shown();
+    navigator.clipboard.writeText(text + ' ' + url).then(function () { $('done').textContent = it ? 'Link copiato.' : 'Link copied.'; }, shown);
+  }
+  $('share').onclick = function () {
+    if (!navigator.share) return copy();
+    // Closed without sharing: nothing to do. Anything else: copy it.
+    navigator.share({ text: text, url: url }).catch(function (e) { if (e.name !== 'AbortError') copy(); });
+  };
+})();
+</script>
 </body>
 </html>

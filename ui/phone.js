@@ -1,5 +1,5 @@
 // Phones get their own screen instead of the PC layout: Android → the app on Play, iPhone → web app coming soon.
-export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.karvo';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.karvo';
 
 /** 'ios' | 'android' | null (PCs and tablets get the normal site). */
 export function phoneKind(ua) {
