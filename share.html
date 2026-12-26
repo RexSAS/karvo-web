@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Where the "Share Karvo" button of an announcement leads: the phone's share sheet with the Google Play link.
+<!-- Where the "Share Karvo" button of an announcement leads: the phone's share sheet with karvo.rxsas.it,
+     which gives each device its own Karvo (Google Play on Android, the Home Screen app on iPhone, the site on a PC).
      All in this one file, with the English texts in the page: a phone that opened the site before still has older copies of
      the other scripts (the browser's cache, sw.js), and a script importing something new from them wouldn't start. -->
 <html lang="en">
@@ -52,7 +53,7 @@
   <div class="brand"><svg viewBox="18 24.5 72 54" aria-hidden="true"><defs><linearGradient id="k-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7BF"/><stop offset=".3" stop-color="#FFF"/><stop offset="1" stop-color="#DCE6F8"/></linearGradient><linearGradient id="k-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D6FF"/><stop offset="1" stop-color="#5B8DDC"/></linearGradient></defs><circle cx="33.5" cy="41" r="6.2" fill="#F4C06A"/><path d="M65.07,46.88 L83,75 L63.5,75 C55.5,68.5 54,62.5 60.5,56.5 C63.77,53.45 65.23,50.21 65.07,46.88 Z" fill="url(#k-shade)"/><path d="M25,75 L53,28 C61.5,39 62.5,47.5 55,54.5 C48,61 49.5,68 57,75 Z" fill="url(#k-lit)"/></svg>Karvo</div>
   <div class="words">
     <h1><span id="ask">Know a ski instructor?</span> <span><span id="send" style="display:inline">Send them</span> <b>Karvo</b></span></h1>
-    <p id="body">Free, with no ads and no account.</p>
+    <p id="body">Free for Android, iPhone and PC.</p>
   </div>
   <div class="shots" id="shots" tabindex="0" role="group" aria-label="Karvo"></div>
   <div class="send">
@@ -64,14 +65,14 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var it = (navigator.language || '').indexOf('it') === 0, url = $('play').href;
-  var text = it ? 'Karvo, il registro delle lezioni per maestri di sci. Gratis su Google Play:' : 'Karvo, the lesson log for ski instructors. Free on Google Play:';
+  var it = (navigator.language || '').indexOf('it') === 0, url = 'https://karvo.rxsas.it';
+  var text = it ? 'Karvo, il registro delle lezioni per maestri di sci. Gratis per Android, iPhone e PC:' : 'Karvo, the lesson log for ski instructors. Free for Android, iPhone and PC:';
   if (it) {
     document.documentElement.lang = 'it';
     document.title = 'Condividi Karvo';
     $('ask').textContent = 'Conosci un maestro di sci?';
     $('send').textContent = 'Mandagli';
-    $('body').textContent = 'Gratis, senza pubblicità e senza account.';
+    $('body').textContent = 'Gratis per Android, iPhone e PC.';
     $('label').textContent = 'Condividi';
     $('play').textContent = 'Apri su Google Play';
   }
