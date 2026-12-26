@@ -403,6 +403,7 @@ dialog hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0 6px; }
 .phone-page p { color: var(--muted); max-width: 340px; margin: 0; line-height: 1.5; }
 .phone-page b { color: var(--ink); }
 .phone-page .btn { text-decoration: none; display: inline-block; }
+.phone-page a.btn:not(.primary) { color: var(--ink); }
 
 /* ---------- iPhone app (body.m) ---------- */
 body.m { overflow: hidden; background: var(--bg); }

@@ -1,5 +1,24 @@
 [
   {
+    "id": "google-play-2026-12",
+    "title": {
+      "en": "Karvo is on Google Play!",
+      "it": "Karvo è su Google Play!"
+    },
+    "text": {
+      "en": "Karvo is now public: anyone can download it, for free.\nKnow another ski instructor? Share it with them.",
+      "it": "Ora Karvo è pubblica: chiunque può scaricarla, gratis.\nConosci altri maestri di sci? Condividila con loro."
+    },
+    "button": {
+      "en": "Share Karvo",
+      "it": "Condividi Karvo",
+      "url": "https://karvo.rxsas.it/share.html"
+    },
+    "big": true,
+    "notify": true,
+    "until": "2027-01-10"
+  },
+  {
     "id": "christmas-2026",
     "title": {
       "en": "Merry Christmas!",
