@@ -10,16 +10,57 @@
 <title>Share Karvo</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
+<style>
+  body { overflow: auto; display: block; background: var(--ridges) bottom / 100% 270px no-repeat fixed, var(--sky) fixed; background-color: var(--bg); }
+  .share { min-height: 100vh; min-height: 100dvh; max-width: 480px; margin: 0 auto; display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr); }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 18px 24px 0; font: 600 20px/1 var(--disp); }
+  .brand svg { width: 34px; height: auto; }
+  .words { padding: 22px 24px 18px; }
+  h1 { font: 500 clamp(25px, 7.4vw, 34px)/1.15 var(--disp); letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+  h1 span { display: block; }
+  h1 b { font-weight: 500; color: var(--gold); }
+  .words p { margin: 10px 0 0; font-size: 16px; color: #C3CCE0; }
+  .shots { display: flex; align-items: center; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 24px; padding: 0 24px; scrollbar-width: none; }
+  .shots::-webkit-scrollbar { display: none; }
+  .shots img { display: block; width: auto; height: clamp(300px, 100vh - 330px, 560px); height: clamp(300px, 100dvh - 330px, 560px); aspect-ratio: 9 / 16; flex: none; scroll-snap-align: start; border-radius: 22px; background: var(--s2); box-shadow: 0 0 0 1px #FFFFFF24, 0 10px 26px #0307188C; }
+  .send { position: sticky; bottom: 0; background: linear-gradient(transparent, #0A1030E6 28px); padding: 20px 24px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 4px; text-align: center; }
+  .go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-size: 17px; font-weight: 600; transition: transform var(--t-short) var(--ease); }
+  .go:active { transform: scale(.97); }
+  .go svg { width: 21px; height: 21px; }
+  .play { display: grid; place-items: center; min-height: 48px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; border-radius: 999px; }
+  .play:hover { text-decoration: underline; }
+  a:focus-visible, .shots:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  #done:empty { display: none; }
+  #done { margin: 0 0 8px; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
+  @media (prefers-reduced-motion: no-preference) {
+    .shots img { animation: arrive .65s calc(var(--i) * 80ms) var(--ease) backwards; }
+    @keyframes arrive { from { opacity: 0; transform: translateX(48px); } }
+  }
+  /* A PC or a phone on its side: the words and buttons on the left, the screens on the right. */
+  @media (min-width: 760px) {
+    .share { max-width: 1120px; padding: 0 32px; column-gap: 40px; grid-template: "brand brand" auto "words shots" auto "actions shots" auto / minmax(300px, 400px) minmax(0, 1fr); align-content: center; }
+    .brand { grid-area: brand; padding: 16px 0 24px; } .words { grid-area: words; align-self: end; padding: 0 0 12px; } .send { position: static; background: none; grid-area: actions; align-self: start; padding: 12px 0; }
+    .shots { grid-area: shots; padding: 4px; scroll-padding: 0 4px; }
+    .shots img { height: clamp(260px, 72vh, 560px); }
+    h1 { font-size: 44px; }
+  }
+  @media (min-width: 760px) and (max-height: 520px) { body { background-size: 100% 130px, auto, auto; } .share { align-content: start; } .brand { padding: 12px 0; } h1 { font-size: 30px; } }
+</style>
 </head>
 <body>
-<section class="phone-page">
-  <img src="img/kevin-idle.svg" alt="" width="150" height="145">
-  <h1 id="title">Share Karvo</h1>
-  <p id="body">Know a ski instructor? Send them Karvo: it’s free on Google Play.</p>
-  <button class="btn primary" id="share">Share</button>
-  <a class="btn" id="play" style="color:var(--ink)" href="https://play.google.com/store/apps/details?id=com.karvo">Open on Google Play</a>
-  <p id="done" role="status"></p>
-</section>
+<div class="share" role="main">
+  <div class="brand"><svg viewBox="18 24.5 72 54" aria-hidden="true"><defs><linearGradient id="k-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7BF"/><stop offset=".3" stop-color="#FFF"/><stop offset="1" stop-color="#DCE6F8"/></linearGradient><linearGradient id="k-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D6FF"/><stop offset="1" stop-color="#5B8DDC"/></linearGradient></defs><circle cx="33.5" cy="41" r="6.2" fill="#F4C06A"/><path d="M65.07,46.88 L83,75 L63.5,75 C55.5,68.5 54,62.5 60.5,56.5 C63.77,53.45 65.23,50.21 65.07,46.88 Z" fill="url(#k-shade)"/><path d="M25,75 L53,28 C61.5,39 62.5,47.5 55,54.5 C48,61 49.5,68 57,75 Z" fill="url(#k-lit)"/></svg>Karvo</div>
+  <div class="words">
+    <h1><span id="ask">Know a ski instructor?</span> <span><span id="send" style="display:inline">Send them</span> <b>Karvo</b></span></h1>
+    <p id="body">Free, with no ads and no account.</p>
+  </div>
+  <div class="shots" id="shots" tabindex="0" role="group" aria-label="Karvo"></div>
+  <div class="send">
+    <button class="go" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span id="label">Share</span></button>
+    <a class="play" id="play" href="https://play.google.com/store/apps/details?id=com.karvo">Open on Google Play</a>
+    <p id="done" role="status"></p>
+  </div>
+</div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -27,12 +68,21 @@
   var text = it ? 'Karvo, il registro delle lezioni per maestri di sci. Gratis su Google Play:' : 'Karvo, the lesson log for ski instructors. Free on Google Play:';
   if (it) {
     document.documentElement.lang = 'it';
-    document.title = $('title').textContent = 'Condividi Karvo';
-    $('body').textContent = 'Conosci un maestro di sci? Mandagli Karvo: è gratis su Google Play.';
-    $('share').textContent = 'Condividi';
+    document.title = 'Condividi Karvo';
+    $('ask').textContent = 'Conosci un maestro di sci?';
+    $('send').textContent = 'Mandagli';
+    $('body').textContent = 'Gratis, senza pubblicità e senza account.';
+    $('label').textContent = 'Condividi';
     $('play').textContent = 'Apri su Google Play';
   }
-  if (!navigator.share) $('share').textContent = it ? 'Copia il link' : 'Copy the link';
+  if (!navigator.share) $('label').textContent = it ? 'Copia il link' : 'Copy the link';
+  // The Google Play pictures, in the phone's language.
+  (it ? ['Registra una lezione in pochi secondi', 'Le ore e i guadagni della tua stagione', 'Segna i mesi che la scuola ha pagato', 'Alleni una squadra? Anche i tuoi atleti']
+    : ['Log a lesson in seconds', 'Your season’s hours and earnings', 'Mark the months the school has paid', 'Coaching a team? Your athletes too']).forEach(function (alt, i) {
+    var img = new Image(720, 1280);
+    img.alt = alt; img.style.setProperty('--i', i); img.src = 'img/share/' + (it ? 'it-' : 'en-') + (i + 1) + '.webp';
+    $('shots').appendChild(img);
+  });
   function copy() {
     var shown = function () { $('done').textContent = url; };
     if (!navigator.clipboard) return shown();
