@@ -40,6 +40,9 @@ test('an iPhone counts once, with its last settings; anything unexpected is refu
   const s = await text();
   assert.match(s, /iPhones2 in 7 days · 2 in 30 days/);
   assert.match(s, /night 50% \(1\)/); assert.match(s, /glass 50% \(1\)/); assert.match(s, /it 100% \(2\)/);
+  const row = id => new RegExp(`${id.slice(0, 6)}\\d{4}-\\d{2}-\\d{2}(.*)`).exec(s)?.[1];
+  assert.match(row(a), /^onoffoff11–50itnightweb-1/); // one row each, the last settings
+  assert.match(row(b), /^onoffoff50\+itglassweb-1/);
   for (const bad of [null, {}, { ...usage(a, 'glass', 0), id: 'x' }, { ...usage(a, 'glass', 0), theme: '<script>' }]) assert.equal(await post(bad), 400);
   assert.equal((await fetch(`${base}/stats/${a}`, { method: 'DELETE' })).status, 204); // turned off
   assert.match(await text(), /iPhones1 in 7 days/);

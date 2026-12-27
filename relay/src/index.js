@@ -182,16 +182,19 @@ async function statsPage(request, env) {
   const digest = s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   if (!crypto.subtle.timingSafeEqual(await digest(given), await digest(env.STATS_PASSWORD)))
     return new Response('Password needed', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Karvo statistics", charset="UTF-8"' } });
-  const { week, month, by, backups, links } = await statsOf(env).read();
+  const { week, month, by, phones, backups, links } = await statsOf(env).read();
   const NAMES = { online: 'Online backup', pc: 'PC linked', athletes: 'Athletes', lessons: 'Lessons', lang: 'Language', theme: 'Theme', version: 'Version' };
   const rows = Object.entries(NAMES).map(([k, name]) => `<tr><th scope="row">${name}</th><td>${by[k].map(({ value, n }) => `${value} <b>${Math.round(100 * n / month)}%</b> (${n})`).join(' · ') || '–'}</td></tr>`).join('');
+  const each = phones.map(p => `<tr><th scope="row">${p.id.slice(0, 6)}</th><td>${new Date(p.at).toISOString().slice(0, 10)}</td>${Object.keys(NAMES).map(k => `<td>${p[k]}</td>`).join('')}</tr>`).join('');
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Karvo statistics</title>
-<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:44rem;margin:2rem auto;padding:0 1rem}th{text-align:left;font-weight:400;vertical-align:top;padding:.4rem 1.5rem .4rem 0;white-space:nowrap}</style>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:62rem;margin:2rem auto;padding:0 1rem}th{text-align:left;font-weight:400;vertical-align:top;padding:.4rem 1.5rem .4rem 0;white-space:nowrap}.each{overflow-x:auto}.each td{padding-right:1.5rem;white-space:nowrap}thead th{font-weight:600}</style>
 <h1>Karvo statistics</h1>
 <table><tr><th scope="row">iPhones</th><td><b>${week}</b> in 7 days · <b>${month}</b> in 30 days</td></tr>
 <tr><th scope="row">Online backups</th><td><b>${backups.total}</b> total · <b>${backups.active}</b> in 30 days</td></tr>
 <tr><th scope="row">PC links</th><td><b>${links.total}</b> total · <b>${links.active}</b> in 30 days (${links.iphone} iPhone, ${links.android} Android)</td></tr></table>
 <h2>Settings, iPhones of the last 30 days</h2><table>${rows}</table>
+<h2>Each iPhone</h2><div class="each" tabindex="0" role="region" aria-label="Each iPhone"><table><thead><tr><th>iPhone</th><th>Last sent</th>${Object.values(NAMES).map(n => `<th>${n}</th>`).join('')}</tr></thead><tbody>${each}</tbody></table></div>
+<p>The latest 500, by the start of their random number. Each sends at most once a week and leaves after 90 days unheard.</p>
 <p>Backups and PC links made before these statistics are counted the next time they are used.</p></html>`,
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
@@ -322,6 +325,7 @@ export class Stats extends DurableObject {
     return {
       week: count('phones WHERE at > ?', now - 7 * DAY_MS), month: count('phones WHERE at > ?', month),
       by: Object.fromEntries(Object.keys(STAT_VALUES).map(k => [k, this.sql.exec(`SELECT ${k} AS value, COUNT(*) AS n FROM phones WHERE at > ? GROUP BY ${k} ORDER BY n DESC`, month).toArray()])),
+      phones: this.sql.exec('SELECT * FROM phones ORDER BY at DESC LIMIT 500').toArray(),
       backups: { total: count("used WHERE kind = 'backup'"), active: active('backup') },
       links: { total: count("used WHERE kind != 'backup'"), active: iphone + android, iphone, android },
     };
