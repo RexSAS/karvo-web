@@ -3,6 +3,8 @@ import { ratesListHtml, wireRates } from '../rates.js';
 import { backupLine, reminder } from './app.js';
 import { renderOnline, onlineWorks } from './online.js';
 import { renderLinks } from './links.js';
+import { shareCardHtml, shareKarvo } from './share.js';
+import { PRIVACY_URL, usageOn } from './usage.js';
 import { pickTextFile } from '../files.js';
 import { esc } from '../html.js';
 import { reportFormHtml, wireReport, showMyReports } from '../report.js';
@@ -14,13 +16,13 @@ import { payOf } from '../../domain/rates.js';
 import { parseRacersCsv, mergeRacers } from '../../domain/racersCsv.js';
 import { emptyRacers } from '../../domain/racers.js';
 
-export const APP_VERSION = 'web-18';
-const PRIVACY_URL = 'https://github.com/RexSAS/Karvo/blob/main/PRIVACY.md';
+export const APP_VERSION = 'web-19';
 
 export function renderSettings(view, state, actions) {
   const { seasonStartMonth } = state.snapshot, r = reminder();
   const months = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 15).toLocaleString(locale(), { month: 'long' }));
   view.innerHTML = `
+    ${shareCardHtml()}
     <div class="m-card" data-rates>${ratesListHtml(state.snapshot, t)}</div>
     <label class="m-card m-paidrow"><input type="checkbox" data-athletes ${state.snapshot.racers?.on ? 'checked' : ''}><span><b>${esc(t('athRacers'))}</b><small>${esc(t('athRacersHint'))}</small></span></label>
     <div class="m-card">
@@ -44,6 +46,7 @@ export function renderSettings(view, state, actions) {
     <div class="m-card"><div class="row"><button class="btn" data-report>${esc(t('reportProblem'))}</button><button class="btn" data-my-reports>${esc(t('myReports'))}</button></div>
       <p class="m-note">${esc(t('reportProblemHint'))}</p></div>
     <button class="m-card m-newsrow" data-news-page><span><b>${esc(t('newsTitle'))}</b><small>${esc(t('newsHint'))}</small></span><i aria-hidden="true">›</i></button>
+    <label class="m-card m-paidrow"><input type="checkbox" data-usage ${usageOn() ? 'checked' : ''}><span><b>${esc(t('usageSwitch'))}</b><small>${esc(t('usageHint'))}</small></span></label>
     <div class="m-card"><button class="btn" data-tour>${esc(t('tourAgain'))}</button>
       <div class="m-about"><a class="m-link" href="${PRIVACY_URL}" target="_blank" rel="noopener">${esc(t('privacy'))}</a>
       <span class="m-note">${esc(t('version', APP_VERSION))}</span></div></div>`;
@@ -53,6 +56,8 @@ export function renderSettings(view, state, actions) {
   $('#ms-lang').onchange = e => actions.setLang(e.target.value);
   $('#ms-theme').onchange = e => actions.setTheme(e.target.value);
   $('[data-athletes]').onchange = e => actions.setAthletes(e.target.checked);
+  $('[data-share-karvo]').onclick = () => shareKarvo(actions.toast);
+  $('[data-usage]').onchange = e => actions.setUsage(e.target.checked);
   $('[data-backup]').onclick = async () => { if (await actions.backupNow()) actions.flash(t('backupDone')); };
   renderOnline($('[data-online-card]'));
   $('[data-restore]').onclick = () => actions.openRestore();

@@ -16,6 +16,10 @@ class_name = "Reports"
 name = "BACKUP"
 class_name = "Backup"
 
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
@@ -28,4 +32,9 @@ new_sqlite_classes = ["Reports"]
 tag = "v3"
 new_sqlite_classes = ["Backup"]
 
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Stats"]
+
 # Secret (not in this file): `npx wrangler secret put GITHUB_TOKEN`, fine-grained, Issues: read+write on RexSAS/Karvo only.
+# Secret: `npx wrangler secret put STATS_PASSWORD`, opens https://link.rxsas.it/stats (any user name).

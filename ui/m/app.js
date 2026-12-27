@@ -26,6 +26,9 @@ import { startOnline, onlineBanner, onlineWorks } from './online.js';
 import { makeBackup, hasData, isFresh } from '../../domain/backup.js';
 import { Refused } from '../../link/phoneSide.js';
 import { startLinks } from './links.js';
+import { loadUsage, usageAccepted, setUsage, syncUsage, openPrivacyNote } from './usage.js';
+import { shareAsk } from '../../domain/share.js';
+import { openShareAsk } from './share.js';
 import { fetchNews, openBigNews, renderNews } from './news.js';
 import { renderAthletes, renderSetup, renderAthlete, openSessionForm, ATHLETE_ICON } from './athletes.js';
 import { videoKey } from './videos.js';
@@ -181,7 +184,9 @@ export const actions = {
     try { await actions.putBack(() => ({ ...emptySnapshot(), ...backup.data }), backup.settings); } catch { alert(t('saveFailed')); return false; }
     return true;
   },
-  toast: (text, action = 'OK', onAction = () => {}) => toast(text, action, onAction),
+  toast: (text, action = 'OK', onAction = () => {}, onKept) => toast(text, action, onAction, onKept),
+  /** After [added] new lessons were saved and not undone. */
+  lessonsKept(added) { const ask = shareAsk(state.snapshot.lessons.length, added, state.meta.shareAsked); if (ask) askToShare(ask); },
   setPicks: list => saveMeta({ ...state.meta, quickPicks: list }),
   /** From a linked PC, onto an empty iPhone (checked again inside the change); its few notes stay. Throws if it can't. */
   restoreFromPc: backup => actions.putBack(s => {
@@ -206,6 +211,10 @@ export const actions = {
     return shareFile(file);
   },
   setLang(l) { setLang(l); return saveMeta({ ...state.meta, lang: l }); },
+  async setUsage(on) {
+    try { await setUsage(state, on); } catch { return actions.flash(t('saveFailed'), true); }
+    syncUsage(state, APP_VERSION, onlineWorks());
+  },
   setTheme(v) { applyLook(v); return saveMeta({ ...state.meta, look: v }); },
   /** On an empty app the tour shows example lessons (never saved; the real snapshot waits in state.real until it ends). */
   tour() {
@@ -315,15 +324,23 @@ function arrive(dx = 0) {
     { duration: 380, easing: 'cubic-bezier(.2, 1.3, .4, 1)' });
 }
 
-/** A short message above the tab bar with one action (Undo); it goes after 5 seconds. */
-function toast(text, actionLabel, onAction) {
+/** Waits for a free screen on one of the tabs (a new badge, a sheet, the tour … come first), then asks, once. */
+function askToShare(ask) {
+  if (state.meta.shareAsked) return;
+  if (document.hidden || state.page || state.cal || state.selected || document.querySelector('.m-sheet, .m-new, .m-tour, .m-scan')) { setTimeout(askToShare, 1000, ask); return; }
+  openShareAsk(ask, text => actions.toast(text), () => saveMeta({ ...state.meta, shareAsked: true }));
+}
+
+/** A short message above the tab bar with one action (Undo); it goes after 5 seconds, and then [onKept] runs if it wasn't tapped. */
+function toast(text, actionLabel, onAction, onKept) {
   document.querySelector('.m-toast')?.remove();
   const el = document.createElement('div');
   el.className = 'm-toast'; el.setAttribute('role', 'status');
   el.innerHTML = `<span>${esc(text)}</span><button>${esc(actionLabel)}</button>`;
-  el.querySelector('button').onclick = () => { el.remove(); onAction(); };
+  let acted = false;
+  el.querySelector('button').onclick = () => { acted = true; el.remove(); onAction(); };
   document.body.append(el);
-  setTimeout(() => el.remove(), 5000);
+  setTimeout(() => { el.remove(); if (!acted) onKept?.(); }, 5000);
 }
 
 /** A badge reached (here or from a linked PC) gets its unlock moment once; losing hours never re-announces. */
@@ -400,8 +417,12 @@ export async function startIphone() {
     if (start === 'welcome') openWelcome(() => actions.tour(), () => actions.openRestore());
     if (start === 'whatsNew') openWhatsNew('Karvo');
   };
-  if (state.meta.soloNoteSeen) greet();
-  else { await saveMeta({ ...state.meta, soloNoteSeen: true }); openSoloNote(greet); }
+  const notes = () => {
+    if (state.meta.soloNoteSeen) return greet();
+    saveMeta({ ...state.meta, soloNoteSeen: true }); openSoloNote(greet);
+  };
+  await loadUsage(state);
+  if (usageAccepted()) notes(); else openPrivacyNote(() => actions.setUsage(true), notes);
   // First open in a new season: last season in one line. Always remember this season, so it shows once.
   const season = seasonOf(today(), state.snapshot.seasonStartMonth);
   const welcome = seasonWelcome(state.snapshot.lessons, today(), state.snapshot.seasonStartMonth, state.meta.welcomedSeason);
@@ -410,8 +431,9 @@ export async function startIphone() {
   await startOnline(state, actions);
   sweepFiles().catch(() => {});
   refreshNews();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshNews(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshNews(); syncUsage(state, APP_VERSION, onlineWorks()); } });
   state.links = await startLinks(state, actions);
+  syncUsage(state, APP_VERSION, onlineWorks());
   // New lessons not saved when iOS closed the app: their page comes back with them.
   const kept = await state.store.loadKey('newLessons').catch(() => null);
   if (kept) openNewLessons(state, actions, kept);

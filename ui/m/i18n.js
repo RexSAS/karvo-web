@@ -2,7 +2,11 @@
 // %1, %2 are filled by t(key, ...args).
 export const STRINGS = {
   en: {
-    newsTitle: 'News from Karvo', newsHint: 'What’s new and tips, also the ones you closed', newsEmpty: 'No news right now.',
+    newsTitle: 'News from Karvo', newsHint: 'What’s new and tips, also the ones you closed', newsEmpty: 'No news right now.', newsCount: '%1 of %2',
+    shareKarvo: 'Share Karvo', shareTitle: 'Know another instructor?', shareBody: 'Karvo is free and grows by word of mouth. Send it to someone you teach with.',
+    shareMessage: 'I keep track of my ski lessons and hours with Karvo. It’s free, for Android, iPhone and PC: https://karvo.rxsas.it',
+    shareAskTen: '10 lessons with Karvo!', shareAskMany: 'You’re on a roll with Karvo!', shareAskNo: 'Not now',
+    shareAskBody: 'Is it saving you time? Tell a colleague: Karvo is free, and instructors hear about it from other instructors.',
     // The New lessons page (the texts of Android's)
     newLessons: "New lessons",
     yesterday: "Yesterday",
@@ -61,6 +65,9 @@ export const STRINGS = {
     backupDone: 'Backup saved', lastBackupNever: 'No backup yet', importCsv: 'Import CSV', imported: 'Added %1 lessons, skipped %2 duplicates',
     linkedPcs: 'Linked PCs', linkAPc: 'Link a PC', linkedPcsHint: 'Use Karvo on your PC: open karvo.rxsas.it there and link it here. The PC is connected while Karvo is open on this iPhone.',
     privacy: 'Privacy policy', version: 'Version %1',
+    usageTitle: 'Privacy and statistics', usageAccept: 'Accept',
+    usageBody: 'To help improve Karvo, this iPhone sends usage statistics at most once a week: which settings you use and a rough number of lessons, under a random number. Never names, lessons, notes or earnings. They start when you accept, and you can turn them off at any time in Settings.',
+    usageSwitch: 'Usage statistics', usageHint: 'Helps improve Karvo. Never names, lessons or earnings. Turning it off also deletes what this iPhone sent.',
     reportProblem: 'Report a problem', reportProblemHint: 'Something wrong, or an idea? Tell us here', reportProblemBody: 'What you tapped, what you expected, what happened',
     reportTitle: 'Title', reportText: 'What happened?', reportPublic: 'Reports are public on GitHub: don’t write student names.', send: 'Send', sending: 'Sending…',
     reportSent: 'Thanks! Sent as report #%1', reportFailed: 'Couldn’t send. Check the connection, or send it by email.', reportEmail: 'Send by email instead',
@@ -105,7 +112,7 @@ export const STRINGS = {
     importPreviewTitle: 'Import lessons?', importPreviewAdd1: 'Add %1 lesson', importPreviewAddN: 'Add %1 lessons',
     importPreviewSkipped1: '%1 already in Karvo (skipped)', importPreviewSkippedN: '%1 already in Karvo (skipped)', importButton: 'Import',
     theme: 'Theme', themeClassic: 'Classic',
-    whatsNewTitle: 'What’s new in %1', whatsNewItems: 'New lessons: + opens a whole day on one page. Add all its lessons one question at a time, then save them together.|Hold a lesson there to move it, slide it right to delete it.|Names pasted in capitals fix themselves: ROSSI MARIO becomes Rossi Mario.|Kevin wears a Christmas hat until 6 January.',
+    whatsNewTitle: 'What’s new in %1', whatsNewItems: 'New in Settings: Share Karvo sends a message with the link to other instructors.|News from Karvo shows one card at a time: close it and the next one comes.|If you accept, usage statistics help improve Karvo. Turn them off in Settings whenever you like.',
     back: 'Back', badges: 'Badges', badgesAll: 'All badges', badgesBySeason: 'Your seasons', badgeNone: 'No badge yet', badgeEarned: 'Earned',
     badgeNext: 'Next: %1 at %2', badgeToGo: '%1 to go', badgeAllEarned: 'Every badge earned this season', badgeUnlocked: 'Badge unlocked',
     badgeUnlockedAt: 'Unlocked at %1 this season', badgeOk: 'Nice!', badgeSeeAll: 'See badges',
@@ -317,7 +324,11 @@ export const STRINGS = {
     restoreOnline: "From online backup",
   },
   it: {
-    newsTitle: 'Novità da Karvo', newsHint: 'Annunci e consigli, anche quelli che hai chiuso', newsEmpty: 'Nessuna novità al momento.',
+    newsTitle: 'Novità da Karvo', newsHint: 'Annunci e consigli, anche quelli che hai chiuso', newsEmpty: 'Nessuna novità al momento.', newsCount: '%1 di %2',
+    shareKarvo: 'Condividi Karvo', shareTitle: 'Conosci altri maestri?', shareBody: 'Karvo è gratis e cresce col passaparola. Mandalo a chi insegna con te.',
+    shareMessage: 'Segno le mie lezioni di sci e le ore con Karvo. È gratis, per Android, iPhone e PC: https://karvo.rxsas.it',
+    shareAskTen: '10 lezioni con Karvo!', shareAskMany: 'Vai forte con Karvo!', shareAskNo: 'Non ora',
+    shareAskBody: 'Ti fa risparmiare tempo? Dillo a un collega: Karvo è gratis, e i maestri lo scoprono da altri maestri.',
     // The New lessons page (the texts of Android's)
     newLessons: "Nuove lezioni",
     yesterday: "Ieri",
@@ -376,6 +387,9 @@ export const STRINGS = {
     backupDone: 'Backup salvato', lastBackupNever: 'Nessun backup', importCsv: 'Importa CSV', imported: 'Aggiunte %1 lezioni, saltati %2 duplicati',
     linkedPcs: 'PC collegati', linkAPc: 'Collega un PC', linkedPcsHint: 'Usa Karvo sul PC: apri karvo.rxsas.it e collegalo da qui. Il PC è connesso mentre Karvo è aperto su questo iPhone.',
     privacy: 'Informativa sulla privacy', version: 'Versione %1',
+    usageTitle: 'Privacy e statistiche', usageAccept: 'Accetto',
+    usageBody: 'Per aiutare a migliorare Karvo, questo iPhone invia statistiche d’uso al massimo una volta a settimana: quali impostazioni usi e un numero indicativo di lezioni, con un numero casuale. Mai nomi, lezioni, note o guadagni. Iniziano quando accetti e puoi disattivarle in qualsiasi momento nelle Impostazioni.',
+    usageSwitch: 'Statistiche d’uso', usageHint: 'Aiutano a migliorare Karvo. Mai nomi, lezioni o guadagni. Se le disattivi, viene cancellato anche ciò che questo iPhone ha inviato.',
     reportProblem: 'Segnala un problema', reportProblemHint: 'Qualcosa non va, o hai un’idea? Scrivicelo qui', reportProblemBody: 'Cosa hai toccato, cosa ti aspettavi, cosa è successo',
     reportTitle: 'Titolo', reportText: 'Cosa è successo?', reportPublic: 'Le segnalazioni sono pubbliche su GitHub: non scrivere nomi di allievi.', send: 'Invia', sending: 'Invio…',
     reportSent: 'Grazie! Inviata come segnalazione #%1', reportFailed: 'Invio non riuscito. Controlla la connessione, o mandala per email.', reportEmail: 'Manda per email',
@@ -420,7 +434,7 @@ export const STRINGS = {
     importPreviewTitle: 'Importare le lezioni?', importPreviewAdd1: 'Aggiungi %1 lezione', importPreviewAddN: 'Aggiungi %1 lezioni',
     importPreviewSkipped1: '%1 già in Karvo (saltata)', importPreviewSkippedN: '%1 già in Karvo (saltate)', importButton: 'Importa',
     theme: 'Tema', themeClassic: 'Classico',
-    whatsNewTitle: 'Novità della %1', whatsNewItems: 'Nuove lezioni: + apre una giornata intera in una pagina. Aggiungi tutte le lezioni una domanda alla volta, poi salvale insieme.|Lì tieni premuta una lezione per spostarla, scorrila a destra per eliminarla.|I nomi incollati in maiuscolo si sistemano da soli: ROSSI MARIO diventa Rossi Mario.|Kevin porta il cappello di Natale fino al 6 gennaio.',
+    whatsNewTitle: 'Novità della %1', whatsNewItems: 'Novità nelle Impostazioni: Condividi Karvo manda un messaggio con il link ad altri maestri.|Le novità da Karvo arrivano una alla volta: chiudi la prima e compare la successiva.|Se accetti, le statistiche d’uso aiutano a migliorare Karvo. Puoi disattivarle quando vuoi nelle Impostazioni.',
     back: 'Indietro', badges: 'Badge', badgesAll: 'Tutti i badge', badgesBySeason: 'Le tue stagioni', badgeNone: 'Ancora nessun badge', badgeEarned: 'Ottenuto',
     badgeNext: 'Prossimo: %1 a %2', badgeToGo: 'Mancano %1', badgeAllEarned: 'Tutti i badge ottenuti in questa stagione', badgeUnlocked: 'Badge sbloccato',
     badgeUnlockedAt: 'Sbloccato a %1 in questa stagione', badgeOk: 'Grande!', badgeSeeAll: 'Vedi i badge',

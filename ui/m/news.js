@@ -8,7 +8,7 @@ import { esc } from '../html.js';
 import { t, getLang } from './i18n.js';
 
 /** The Android version whose announcements the iPhone matches (for "below"). */
-export const NEWS_VERSION = '4.2';
+export const NEWS_VERSION = '4.3';
 
 const KEVIN = { idle: kevinIdle(), xmas: 'img/kevin-xmas.svg', sleepy: 'img/kevin-sleepy.svg', athletes: 'img/kevin-athletes.svg' };
 
@@ -24,11 +24,12 @@ export const shownNews = meta => allNews(meta).filter(a => !(meta.newsClosed ?? 
 const buttonHtml = (a, cls) => (!a.button ? '' : a.open ? `<button class="${cls}" data-open="${a.open}">${esc(a.button)}</button>`
   : `<a class="${cls}" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.button)}</a>`);
 
-/** The cards on Lessons (not the big ones). */
+/** The card on Lessons (not the big ones): one at a time, closing it brings the next. */
 export function newsCardsHtml(meta) {
-  return shownNews(meta).filter(a => !a.big).map(a => `<div class="m-card m-news">${kevinHtml(a, 'kevin', 'width="72" height="70"')}
+  const cards = shownNews(meta).filter(a => !a.big);
+  return cards.slice(0, 1).map(a => `<div class="m-card m-news">${kevinHtml(a, 'kevin', 'width="72" height="70"')}
     <div class="txt">${a.title ? `<h3>${esc(a.title)}</h3>` : ''}<p>${esc(a.text).replace(/\n/g, '<br>')}</p>
-      ${buttonHtml(a, 'go')}</div>
+      ${buttonHtml(a, 'go')}${cards.length > 1 ? `<small>${esc(t('newsCount', 1, cards.length))}</small>` : ''}</div>
     <button class="m-icon x" data-news-close="${esc(a.id)}" aria-label="${esc(t('close'))}">✕</button></div>`).join('');
 }
 

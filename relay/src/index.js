@@ -147,11 +147,64 @@ async function backup(request, env, url) {
   return answer(405);
 }
 
+// The owner's statistics: each iPhone's settings under a random number made only for this, at most weekly, and how many online
+// backups and PC links there are. Never names, lessons or earnings.
+const STAT_VALUES = {
+  version: /^web-\d{1,4}$/, lang: /^(en|it)$/, theme: /^(glass|night|classic)$/, lessons: /^(0|1–10|11–50|50\+)$/,
+  athletes: /^(on|off)$/, online: /^(on|off)$/, pc: /^(on|off)$/,
+};
+const statsOf = env => env.STATS.get(env.STATS.idFromName('all'));
+
+export function parseStats(body) {
+  if (!body || typeof body !== 'object' || !new RegExp(`^${ID}$`).test(body.id)) return null;
+  const out = { id: body.id };
+  for (const [k, ok] of Object.entries(STAT_VALUES)) {
+    if (typeof body[k] !== 'string' || !ok.test(body[k])) return null;
+    out[k] = body[k];
+  }
+  return out;
+}
+
+async function takeStats(request, env) {
+  let s;
+  try { s = parseStats(await request.json()); } catch { s = null; }
+  if (!s) return new Response('Bad statistics', { status: 400 });
+  // shortcut: 3000 iPhones a day (the log is one stored value); count per day instead when Karvo gets near it.
+  if (!(await env.REPORTS.get(env.REPORTS.idFromName('all')).allow(request.headers.get('CF-Connecting-IP') ?? '', 'stats', 60, 3000))) return new Response('Too many', { status: 429 });
+  await statsOf(env).phone(s);
+  return new Response(null, { status: 204 });
+}
+
+async function statsPage(request, env) {
+  if (!env.STATS_PASSWORD) return new Response('Statistics not configured', { status: 503 });
+  let given = '';
+  try { given = atob(request.headers.get('Authorization')?.match(/^Basic (.+)$/)?.[1] ?? '').replace(/^[^:]*:/, ''); } catch {}
+  const digest = s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  if (!crypto.subtle.timingSafeEqual(await digest(given), await digest(env.STATS_PASSWORD)))
+    return new Response('Password needed', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Karvo statistics", charset="UTF-8"' } });
+  const { week, month, by, backups, links } = await statsOf(env).read();
+  const NAMES = { online: 'Online backup', pc: 'PC linked', athletes: 'Athletes', lessons: 'Lessons', lang: 'Language', theme: 'Theme', version: 'Version' };
+  const rows = Object.entries(NAMES).map(([k, name]) => `<tr><th scope="row">${name}</th><td>${by[k].map(({ value, n }) => `${value} <b>${Math.round(100 * n / month)}%</b> (${n})`).join(' · ') || '–'}</td></tr>`).join('');
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Karvo statistics</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:44rem;margin:2rem auto;padding:0 1rem}th{text-align:left;font-weight:400;vertical-align:top;padding:.4rem 1.5rem .4rem 0;white-space:nowrap}</style>
+<h1>Karvo statistics</h1>
+<table><tr><th scope="row">iPhones</th><td><b>${week}</b> in 7 days · <b>${month}</b> in 30 days</td></tr>
+<tr><th scope="row">Online backups</th><td><b>${backups.total}</b> total · <b>${backups.active}</b> in 30 days</td></tr>
+<tr><th scope="row">PC links</th><td><b>${links.total}</b> total · <b>${links.active}</b> in 30 days (${links.iphone} iPhone, ${links.android} Android)</td></tr></table>
+<h2>Settings, iPhones of the last 30 days</h2><table>${rows}</table>
+<p>Backups and PC links made before these statistics are counted the next time they are used.</p></html>`,
+    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url), path = url.pathname;
     if (path.startsWith('/backup')) return withCors(await backup(request, env, url));
+    if (path === '/stats' && request.method === 'POST') return withCors(await takeStats(request, env));
+    const mine = path.match(new RegExp(`^/stats/(${ID})$`)); // turned off: the number itself is the proof
+    if (mine && request.method === 'DELETE') { await statsOf(env).forget(mine[1]); return withCors(new Response(null, { status: 204 })); }
+    if (path === '/stats' && request.method === 'GET') return statsPage(request, env); // no CORS: only for the owner
     if (path === '/report') return withCors(await report(request, env));
     const c = path.match(/^\/report\/(\d{1,9})\/comment$/);
     if (c) return withCors(await comment(request, env, Number(c[1])));
@@ -189,6 +242,7 @@ export class Room extends DurableObject {
     if (request.method === 'DELETE') {
       for (const ws of this.ctx.getWebSockets()) try { ws.close(4002, 'unlinked'); } catch {}
       await this.ctx.storage.deleteAll();
+      this.ctx.waitUntil(statsOf(this.env).gone(this.ctx.id.toString()).catch(() => {}));
       return new Response(null, { status: 204 });
     }
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Upgrade required', { status: 426 });
@@ -197,6 +251,8 @@ export class Room extends DurableObject {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server, [role]);
     server.serializeAttachment({ role, second: 0, count: 0 });
+    // Counted once a phone is there: a code shown on a PC and never scanned is no link.
+    if (role === 'phone') this.ctx.waitUntil(statsOf(this.env).seen(this.ctx.id.toString(), /iPhone/.test(request.headers.get('User-Agent') ?? '') ? 'iphone' : 'android').catch(() => {}));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -237,6 +293,43 @@ export class Reports extends DurableObject {
   async checkKey(number, hash) { return (await this.ctx.storage.get(`key:${number}`)) === hash; }
 }
 
+const DAY_MS = 24 * 3600_000, PHONE_DAYS = 90;
+
+/** One instance ("all"): the last settings of each iPhone (deleted after 90 days unheard), and when each backup and PC link was last used. */
+export class Stats extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS phones (id TEXT PRIMARY KEY, at INTEGER, ${Object.keys(STAT_VALUES).map(k => `${k} TEXT`).join(', ')});
+      CREATE TABLE IF NOT EXISTS used (id TEXT PRIMARY KEY, at INTEGER, kind TEXT);`);
+  }
+
+  phone(s) {
+    const keys = Object.keys(STAT_VALUES);
+    this.sql.exec(`INSERT OR REPLACE INTO phones (id, at, ${keys.join(', ')}) VALUES (?, ?${', ?'.repeat(keys.length)})`, s.id, Date.now(), ...keys.map(k => s[k]));
+    this.#expire();
+  }
+
+  forget(id) { this.sql.exec('DELETE FROM phones WHERE id = ?', id); }
+
+  seen(id, kind) { this.sql.exec('INSERT OR REPLACE INTO used (id, at, kind) VALUES (?, ?, ?)', id, Date.now(), kind); }
+  gone(id) { this.sql.exec('DELETE FROM used WHERE id = ?', id); }
+
+  read() {
+    this.#expire();
+    const now = Date.now(), month = now - 30 * DAY_MS, count = (q, ...a) => this.sql.exec(`SELECT COUNT(*) AS n FROM ${q}`, ...a).one().n;
+    const active = kind => count('used WHERE kind = ? AND at > ?', kind, month), iphone = active('iphone'), android = active('android');
+    return {
+      week: count('phones WHERE at > ?', now - 7 * DAY_MS), month: count('phones WHERE at > ?', month),
+      by: Object.fromEntries(Object.keys(STAT_VALUES).map(k => [k, this.sql.exec(`SELECT ${k} AS value, COUNT(*) AS n FROM phones WHERE at > ? GROUP BY ${k} ORDER BY n DESC`, month).toArray()])),
+      backups: { total: count("used WHERE kind = 'backup'"), active: active('backup') },
+      links: { total: count("used WHERE kind != 'backup'"), active: iphone + android, iphone, android },
+    };
+  }
+
+  #expire() { this.sql.exec('DELETE FROM phones WHERE at < ?', Date.now() - PHONE_DAYS * DAY_MS); }
+}
+
 const KEEP_MS = 730 * 24 * 3600_000, MIN_GAP_MS = 2000; // untouched for 24 months: deleted
 
 /**
@@ -259,6 +352,7 @@ export class Backup extends DurableObject {
     if (latest && at - latest.at < MIN_GAP_MS) return 429;
     await this.ctx.storage.put({ meta, latest: { at, day, phone, bytes }, ...(latest && (latest.day !== day || latest.phone !== phone) ? { previous: latest } : {}) });
     await this.ctx.storage.setAlarm(at + KEEP_MS);
+    this.ctx.waitUntil(statsOf(this.env).seen(this.ctx.id.toString(), 'backup').catch(() => {})); // never in the way of a backup
     return 204;
   }
 
@@ -308,6 +402,7 @@ export class Backup extends DurableObject {
     for (const address of Object.values(meta.slots)) await this.#slot(address).dropSlot(this.ctx.id.toString());
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
+    this.ctx.waitUntil(statsOf(this.env).gone(this.ctx.id.toString()).catch(() => {}));
   }
 
   #slot(address) { return this.env.BACKUP.get(this.env.BACKUP.idFromName(`slot:${address}`)); }

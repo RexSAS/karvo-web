@@ -351,7 +351,7 @@ export function openNewLessons(state, actions, kept = null) {
       const ids = await state.source.saveDay(s.items.map(({ saved, draft: d }) => saved ?? { date: s.date, durationMinutes: minutesOf(d), student: properName(d.student.trim()),
         notes: d.notes.trim() || null, paidOn: null, rateId: many ? rate(d.rateId)?.id ?? null : null }));
       close();
-      actions.toast(tn('lessonsSaved', ids.length), t('undo'), () => state.source.deleteLessons(ids).catch(() => alert(t('saveFailed'))));
+      actions.toast(tn('lessonsSaved', ids.length), t('undo'), () => state.source.deleteLessons(ids).catch(() => alert(t('saveFailed'))), () => actions.lessonsKept(ids.length));
     } catch { writes--; drawSave(); alert(t('saveFailed')); }
   };
   function close() {
