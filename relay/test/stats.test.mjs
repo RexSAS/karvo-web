@@ -23,7 +23,7 @@ before(async () => {
 after(() => { process.kill(-dev.pid); rmSync(dir, { recursive: true, force: true }); });
 
 const post = body => fetch(`${base}/stats`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.status);
-const page = (password = 'secret') => fetch(`${base}/stats`, { headers: { Authorization: `Basic ${btoa(`me:${password}`)}` } });
+const page = (password = 'secret', user = 'rexsas') => fetch(`${base}/stats`, { headers: { Authorization: `Basic ${btoa(`${user}:${password}`)}` } });
 const text = async () => (await (await page()).text()).replace(/<[^>]*>/g, '');
 const eventually = async re => { for (let i = 0; i < 50; i++) { if (re.test(await text())) return; await new Promise(r => setTimeout(r, 100)); } assert.match(await text(), re); };
 const usage = (id, look, n) => usageOf(id, { version: 'web-1', snapshot: { lessons: Array(n).fill({}), racers: null }, meta: { lang: 'it', look }, online: true, pcs: 0 });
@@ -31,6 +31,7 @@ const usage = (id, look, n) => usageOf(id, { version: 'web-1', snapshot: { lesso
 test('only the password opens the page', async () => {
   assert.equal((await fetch(`${base}/stats`)).status, 401);
   assert.equal((await page('wrong')).status, 401);
+  assert.equal((await page('secret', 'me')).status, 401);
   assert.equal((await page()).status, 200);
 });
 
@@ -42,6 +43,8 @@ test('an iPhone counts once, with its last settings; anything unexpected is refu
   assert.match(s, /night 50% \(1\)/); assert.match(s, /glass 50% \(1\)/); assert.match(s, /it 100% \(2\)/);
   const row = id => new RegExp(`${id.slice(0, 6)}\\d{4}-\\d{2}-\\d{2}(.*)`).exec(s)?.[1];
   assert.match(row(a), /^onoffoff11–50itnightweb-1/); // one row each, the last settings
+  const name = s => new RegExp(`([A-Z][a-z]+ [A-Z][a-z]+) ${a.slice(0, 6)}`).exec(s)?.[1];
+  assert.ok(name(s)); assert.equal(name(await text()), name(s)); // a funny name that stays
   assert.match(row(b), /^onoffoff50\+itglassweb-1/);
   for (const bad of [null, {}, { ...usage(a, 'glass', 0), id: 'x' }, { ...usage(a, 'glass', 0), theme: '<script>' }]) assert.equal(await post(bad), 400);
   assert.equal((await fetch(`${base}/stats/${a}`, { method: 'DELETE' })).status, 204); // turned off

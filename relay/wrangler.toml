@@ -37,4 +37,4 @@ tag = "v4"
 new_sqlite_classes = ["Stats"]
 
 # Secret (not in this file): `npx wrangler secret put GITHUB_TOKEN`, fine-grained, Issues: read+write on RexSAS/Karvo only.
-# Secret: `npx wrangler secret put STATS_PASSWORD`, opens https://link.rxsas.it/stats (any user name).
+# Secret: `npx wrangler secret put STATS_PASSWORD`, opens https://link.rxsas.it/stats (user name rexsas).

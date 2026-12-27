@@ -175,17 +175,27 @@ async function takeStats(request, env) {
   return new Response(null, { status: 204 });
 }
 
+// A funny name to tell the iPhones apart, always the same for one random number; two can share it, so the number's start stays next to it.
+const FUNNY = ['Wobbly', 'Sleepy', 'Turbo', 'Grumpy', 'Frosty', 'Dizzy', 'Sneaky', 'Fluffy', 'Bouncy', 'Clumsy', 'Fearless', 'Soggy', 'Jolly', 'Hungry', 'Cosmic', 'Slippery',
+  'Giggly', 'Mighty', 'Lazy', 'Zippy', 'Crunchy', 'Dramatic', 'Fancy', 'Toasty', 'Confused', 'Speedy', 'Snowy', 'Cheeky', 'Majestic', 'Wonky', 'Sparkly'];
+const ANIMALS = ['Marmot', 'Penguin', 'Yeti', 'Walrus', 'Moose', 'Badger', 'Llama', 'Otter', 'Snowman', 'Pretzel', 'Goat', 'Mogul', 'Ibex', 'Husky', 'Fondue', 'Puffin', 'Hedgehog',
+  'Narwhal', 'Alpaca', 'Raccoon', 'Hamster', 'Reindeer', 'Avalanche', 'Mitten', 'Strudel', 'Flamingo', 'Beaver', 'Snowplough', 'Dumpling'];
+const funnyName = id => {
+  const n = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return `${FUNNY[n % FUNNY.length]} ${ANIMALS[Math.floor(n / FUNNY.length) % ANIMALS.length]}`;
+};
+
 async function statsPage(request, env) {
   if (!env.STATS_PASSWORD) return new Response('Statistics not configured', { status: 503 });
-  let given = '';
-  try { given = atob(request.headers.get('Authorization')?.match(/^Basic (.+)$/)?.[1] ?? '').replace(/^[^:]*:/, ''); } catch {}
-  const digest = s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  if (!crypto.subtle.timingSafeEqual(await digest(given), await digest(env.STATS_PASSWORD)))
+  let given = new Uint8Array();
+  try { given = Uint8Array.from(atob(request.headers.get('Authorization')?.match(/^Basic (.+)$/)?.[1] ?? ''), c => c.charCodeAt(0)); } catch {}
+  const digest = bytes => crypto.subtle.digest('SHA-256', bytes);
+  if (!crypto.subtle.timingSafeEqual(await digest(given), await digest(new TextEncoder().encode(`rexsas:${env.STATS_PASSWORD}`))))
     return new Response('Password needed', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Karvo statistics", charset="UTF-8"' } });
   const { week, month, by, phones, backups, links } = await statsOf(env).read();
   const NAMES = { online: 'Online backup', pc: 'PC linked', athletes: 'Athletes', lessons: 'Lessons', lang: 'Language', theme: 'Theme', version: 'Version' };
   const rows = Object.entries(NAMES).map(([k, name]) => `<tr><th scope="row">${name}</th><td>${by[k].map(({ value, n }) => `${value} <b>${Math.round(100 * n / month)}%</b> (${n})`).join(' · ') || '–'}</td></tr>`).join('');
-  const each = phones.map(p => `<tr><th scope="row">${p.id.slice(0, 6)}</th><td>${new Date(p.at).toISOString().slice(0, 10)}</td>${Object.keys(NAMES).map(k => `<td>${p[k]}</td>`).join('')}</tr>`).join('');
+  const each = phones.map(p => `<tr><th scope="row">${funnyName(p.id)} <small>${p.id.slice(0, 6)}</small></th><td>${new Date(p.at).toISOString().slice(0, 10)}</td>${Object.keys(NAMES).map(k => `<td>${p[k]}</td>`).join('')}</tr>`).join('');
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Karvo statistics</title>
 <style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:62rem;margin:2rem auto;padding:0 1rem}th{text-align:left;font-weight:400;vertical-align:top;padding:.4rem 1.5rem .4rem 0;white-space:nowrap}.each{overflow-x:auto}.each td{padding-right:1.5rem;white-space:nowrap}thead th{font-weight:600}</style>
 <h1>Karvo statistics</h1>
@@ -194,7 +204,7 @@ async function statsPage(request, env) {
 <tr><th scope="row">PC links</th><td><b>${links.total}</b> total · <b>${links.active}</b> in 30 days (${links.iphone} iPhone, ${links.android} Android)</td></tr></table>
 <h2>Settings, iPhones of the last 30 days</h2><table>${rows}</table>
 <h2>Each iPhone</h2><div class="each" tabindex="0" role="region" aria-label="Each iPhone"><table><thead><tr><th>iPhone</th><th>Last sent</th>${Object.values(NAMES).map(n => `<th>${n}</th>`).join('')}</tr></thead><tbody>${each}</tbody></table></div>
-<p>The latest 500, by the start of their random number. Each sends at most once a week and leaves after 90 days unheard.</p>
+<p>The latest 500. The names are made up from each iPhone’s random number. Each sends at most once a week and leaves after 90 days unheard.</p>
 <p>Backups and PC links made before these statistics are counted the next time they are used.</p></html>`,
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
