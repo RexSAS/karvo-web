@@ -807,6 +807,8 @@ body.m.glass .m-trail .m-mrow { border-top: 0; box-shadow: inset 0 -1px #FFFFFF1
 .m-keys span { color: var(--muted); font-size: 12px; }
 .m-setup { margin-left: 4px; }
 .m-sec { margin: 14px 0 2px; font-size: 13px; color: var(--gold); font-weight: 600; }
+.m-sec button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.m-sec svg { width: 15px; height: 15px; opacity: .7; }
 .m-athrow[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); border-radius: 10px; }
 .m-athrow .note { grid-column: 1 / -1; }
 .m-athrow { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

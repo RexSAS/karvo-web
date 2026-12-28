@@ -2,11 +2,11 @@
 // it adds a tab with Sessions and Statistics, a Setup page (athletes with sections, disciplines) and a page per athlete.
 // The data lives in the snapshot's `racers` (domain/racers.js) and rides along in backups and to a linked PC.
 import { held, disciplineCounts, racerCounts, averageAttendance, monthlyCounts, sessionStatus, savedSession, racerAttendance,
-  bySection, disciplineLabel, nextId } from '../../domain/racers.js';
+  bySection, sectionNamed, renameSection, disciplineLabel, nextId } from '../../domain/racers.js';
 import { colorsOf, donut, grid } from '../racers.js';
 import { today } from '../../domain/dates.js';
 import { openSheet } from './sheet.js';
-import { openSummary } from './summary.js';
+import { openSummary, PENCIL } from './summary.js';
 import { esc } from '../html.js';
 import { t, tn, locale, getLang } from './i18n.js';
 import { racesHtml, raceKey, wireFolds, athleteResultsHtml, wireOpens } from './races.js';
@@ -183,7 +183,7 @@ export function renderSetup(view, state, actions) {
   view.innerHTML = `${sel ? `<div class="m-selbar"><button class="m-icon" data-sel-cancel aria-label="${esc(t('cancel'))}">✕</button><strong>${esc(t('selectedCount', sel.size))}</strong>
       <button class="btn small" data-sel-section ${sel.size ? '' : 'disabled'}>${esc(t('athPutInSection'))}</button></div>` : ''}
     <div class="m-card"><h2>${esc(t('athSquadMembers'))}</h2>
-      ${r.squad.length ? groups.map(([k, xs]) => `${flat ? '' : `<h4 class="m-sec">${esc(k || t('athRacersNoSection'))}</h4>`}${xs.map(x =>
+      ${r.squad.length ? groups.map(([k, xs]) => `${flat ? '' : k && !sel ? `<h4 class="m-sec"><button data-sec="${esc(k)}" aria-label="${esc(`${k}, ${t('athSectionRename')}`)}">${esc(k)}${PENCIL}</button></h4>` : `<h4 class="m-sec">${esc(k || t('athRacersNoSection'))}</h4>`}${xs.map(x =>
         `<button class="m-mrow m-athrow" data-r="${x.id}" ${sel ? `aria-pressed="${sel.has(x.id)}"` : ''}><span class="name">${esc(x.name)}</span><span class="sub">${esc(born(x))}</span>
           ${x.notes ? `<span class="sub note">${esc(x.notes)}</span>` : ''}</button>`).join('')}`).join('') + (r.squad.length > 1 && !sel ? `<p class="m-note">${esc(t('athHoldHint'))}</p>` : '')
       : `<p class="m-note">${esc(t('athSquadEmpty'))}</p>`}
@@ -201,6 +201,8 @@ export function renderSetup(view, state, actions) {
     if (e.target.closest('[data-sel-section]')) return openSectionPicker(state, actions);
     const b = e.target.closest('[data-r]');
     if (b) return sel ? actions.athSelect(Number(b.dataset.r)) : openRacerForm(r.squad.find(x => x.id === Number(b.dataset.r)), state);
+    const sec = e.target.closest('[data-sec]');
+    if (sec) return openSectionForm(sec.dataset.sec, state);
     if (e.target.closest('[data-add-racer]')) return openRacerForm(null, state);
     const d = e.target.closest('[data-d]');
     if (d) return openDisciplineForm(Number(d.dataset.d), state);
@@ -208,12 +210,38 @@ export function renderSetup(view, state, actions) {
   };
 }
 
-const sections = r => [...new Set(r.squad.map(x => (x.section ?? '').trim()).filter(Boolean))].sort();
+const sections = r => bySection(r.squad).map(([k]) => k).filter(Boolean);
+/** [current]: the section to start on; null = the athletes are in different ones, kept unless another is chosen. */
 const sectionField = (r, current) => `<label for="ar-sec">${esc(t('athRacerSection'))}</label>
-  <select class="m-input" id="ar-sec"><option value="">${esc(t('athRacersNoSection'))}</option>${sections(r).map(k => `<option ${k === current ? 'selected' : ''}>${esc(k)}</option>`).join('')}<option value="\u0000new">${esc(t('athRacerSectionNew'))}…</option></select>
-  <input id="ar-secnew" placeholder="${esc(t('athRacerSectionHint'))}" maxlength="30" hidden>`;
-const wireSection = el => { const sel = el.querySelector('#ar-sec'), box = el.querySelector('#ar-secnew'); sel.onchange = () => { box.hidden = sel.value !== '\u0000new'; if (!box.hidden) box.focus(); }; };
-const readSection = el => { const v = el.querySelector('#ar-sec').value; return v === '\u0000new' ? el.querySelector('#ar-secnew').value.trim() : v; };
+  <select class="m-input" id="ar-sec">${current == null ? '<option data-keep selected>—</option>' : ''}<option value="">${esc(t('athRacersNoSection'))}</option>${sections(r).map(k =>
+    `<option value="${esc(k)}" ${k === current ? 'selected' : ''}>${esc(k)}</option>`).join('')}<option data-new>${esc(t('athRacerSectionNew'))}…</option></select>
+  <input id="ar-secnew" aria-label="${esc(t('athRacerSectionNew'))}" placeholder="${esc(t('athRacerSectionHint'))}" maxlength="30" autocapitalize="sentences" hidden>`;
+const chosenSection = el => el.querySelector('#ar-sec').selectedOptions[0];
+const wireSection = el => { const sel = el.querySelector('#ar-sec'), box = el.querySelector('#ar-secnew'); sel.onchange = () => { box.hidden = !('new' in chosenSection(el).dataset); if (!box.hidden) box.focus(); }; };
+/** The section chosen or typed; undefined = leave each athlete's own, null = a new one still without its name (the field gets the focus). */
+function readSection(el, r) {
+  const o = chosenSection(el), box = el.querySelector('#ar-secnew');
+  if ('keep' in o.dataset) return undefined;
+  if (!('new' in o.dataset)) return o.value;
+  if (!box.value.trim()) { box.focus(); return null; }
+  return sectionNamed(r.squad, box.value);
+}
+
+/** A section's name, changed for all its athletes; the name of another section joins the two. */
+function openSectionForm(old, state) {
+  const s = openSheet(`<form novalidate><h3>${esc(t('athSectionRename'))}</h3>
+    <label for="as-name">${esc(t('athRacerSection'))}</label><input id="as-name" maxlength="30" autocapitalize="sentences" placeholder="${esc(t('athRacerSectionHint'))}" value="${esc(old)}">
+    <div class="btns"><button type="button" class="btn" data-cancel>${esc(t('cancel'))}</button><button class="btn primary">${esc(t('save'))}</button></div></form>`);
+  const box = s.el.querySelector('#as-name');
+  s.el.querySelector('[data-cancel]').onclick = s.close;
+  s.el.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const name = box.value.trim();
+    if (!name) return box.focus();
+    s.close();
+    if (name !== old) changeRacers(state, x => ({ ...x, squad: renameSection(x.squad, old, name) }));
+  };
+}
 
 /** An athlete's form: name (40 at most), birth year, section, notes; Delete takes them out of every session too. */
 function openRacerForm(racer, state) {
@@ -221,7 +249,7 @@ function openRacerForm(racer, state) {
   const s = openSheet(`<form novalidate><h3>${esc(t(racer ? 'athRacerEdit' : 'athRacerAdd'))}</h3>
     <label for="ar-name">${esc(t('athRacerName'))}</label><input id="ar-name" maxlength="40" autocapitalize="words" value="${esc(racer?.name ?? '')}">
     <label for="ar-year">${esc(t('athRacerBirthYear'))}</label><input id="ar-year" type="number" inputmode="numeric" min="1920" max="${year}" value="${racer?.birthYear ?? ''}">
-    ${sectionField(r, racer?.section ?? '')}
+    ${sectionField(r, (racer?.section ?? '').trim())}
     <label for="ar-notes">${esc(t('athRacerNotes'))}</label><textarea id="ar-notes" rows="2" placeholder="${esc(t('athRacerNotesHint'))}">${esc(racer?.notes ?? '')}</textarea>
     <div class="btns">${racer ? `<button type="button" class="btn danger" data-del>${esc(t('delete'))}</button>` : ''}<button type="button" class="btn" data-cancel>${esc(t('cancel'))}</button><button class="btn primary">${esc(t('save'))}</button></div></form>`);
   const $ = q => s.el.querySelector(q);
@@ -237,7 +265,9 @@ function openRacerForm(racer, state) {
     e.preventDefault();
     const name = $('#ar-name').value.trim(), y = Number($('#ar-year').value);
     if (!name) return $('#ar-name').focus();
-    const next = { id: racer?.id, name, birthYear: y >= 1920 && y <= year ? y : null, notes: $('#ar-notes').value.trim(), section: readSection(s.el) };
+    const section = readSection(s.el, r);
+    if (section === null) return;
+    const next = { id: racer?.id, name, birthYear: y >= 1920 && y <= year ? y : null, notes: $('#ar-notes').value.trim(), section };
     s.close();
     changeRacers(state, x => ({ ...x, squad: racer ? x.squad.map(q => q.id === racer.id ? { ...q, ...next } : q) : [...x.squad, { ...next, id: nextId(x.squad) }] }));
   };
@@ -246,15 +276,17 @@ function openRacerForm(racer, state) {
 /** The selected athletes into one section (or none), as Android's hold-to-select in Setup. */
 function openSectionPicker(state, actions) {
   const r = state.snapshot.racers, ids = [...state.athSel];
-  const s = openSheet(`<form novalidate><h3>${esc(t('athPutInSection'))}</h3>${sectionField(r, '')}
+  const now = new Set(r.squad.filter(q => ids.includes(q.id)).map(q => (q.section ?? '').trim()));
+  const s = openSheet(`<form novalidate><h3>${esc(t('athPutInSection'))}</h3>${sectionField(r, now.size === 1 ? [...now][0] : null)}
     <div class="btns"><button type="button" class="btn" data-cancel>${esc(t('cancel'))}</button><button class="btn primary">${esc(t('save'))}</button></div></form>`);
   wireSection(s.el);
   s.el.querySelector('[data-cancel]').onclick = s.close;
   s.el.querySelector('form').onsubmit = e => {
     e.preventDefault();
-    const section = readSection(s.el);
+    const section = readSection(s.el, r);
+    if (section === null) return;
     s.close(); actions.athSelect(null);
-    changeRacers(state, x => ({ ...x, squad: x.squad.map(q => ids.includes(q.id) ? { ...q, section } : q) }));
+    if (section !== undefined) changeRacers(state, x => ({ ...x, squad: x.squad.map(q => ids.includes(q.id) ? { ...q, section } : q) }));
   };
 }
 

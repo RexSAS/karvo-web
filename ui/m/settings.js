@@ -16,7 +16,7 @@ import { payOf } from '../../domain/rates.js';
 import { parseRacersCsv, mergeRacers } from '../../domain/racersCsv.js';
 import { emptyRacers } from '../../domain/racers.js';
 
-export const APP_VERSION = 'web-19';
+export const APP_VERSION = 'web-20';
 
 export function renderSettings(view, state, actions) {
   const { seasonStartMonth } = state.snapshot, r = reminder();

@@ -101,6 +101,19 @@ export function bySection(squad) {
   return [...m].sort(([a], [b]) => (b === '') - (a === '') || a.localeCompare(b));
 }
 
+/** A typed section name; one already in use, whatever its capitals, keeps its own spelling (as Android). */
+export function sectionNamed(squad, name) {
+  const typed = name.trim(), same = s => s.toLowerCase() === typed.toLowerCase();
+  return squad.map(r => (r.section ?? '').trim()).find(same) ?? typed;
+}
+
+/** The squad with the section [from] called [to]; the name of another section joins it. */
+export function renameSection(squad, from, to) {
+  const inIt = r => (r.section ?? '').trim() === from;
+  const name = sectionNamed(squad.filter(r => !inIt(r)), to);
+  return squad.map(r => (inIt(r) ? { ...r, section: name } : r));
+}
+
 /** What a linked PC gets (as Android racersJson): nothing while Athletes is off. */
 export const racersForPc = r => r?.on ? { squad: r.squad, disciplines: r.disciplines,
   sessions: r.sessions.map(({ id, date, place, discipline, confirmed, present }) => ({ id, date, place, discipline, confirmed, present })),

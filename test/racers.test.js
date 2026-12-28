@@ -56,3 +56,19 @@ test('iPhone Athletes: status, saving, attendance, sections, defaults, PC copy',
   assert.deepEqual(Object.keys(racersForPc(emptyRacers('en'))), ['squad', 'disciplines', 'sessions', 'videos']);
   assert.equal(nextId([{ id: 3 }, { id: 7 }]), 8);
 });
+
+test('sections: a typed name keeps the spelling in use; renaming moves everyone, onto another section joins them', async () => {
+  const { sectionNamed, renameSection } = await import('../domain/racers.js');
+  const squad = [{ id: 1, section: 'U14' }, { id: 2, section: ' U14 ' }, { id: 3, section: 'Masters' }, { id: 4 }];
+  const after = to => renameSection(squad, 'U14', to).map(r => r.section);
+  assert.equal(sectionNamed(squad, ' masters '), 'Masters');
+  assert.equal(sectionNamed(squad, 'Under 16 '), 'Under 16');
+  assert.deepEqual(after('Under 14'), ['Under 14', 'Under 14', 'Masters', undefined]);
+  assert.deepEqual(after('u14'), ['u14', 'u14', 'Masters', undefined]);
+  assert.deepEqual(after('masters'), ['Masters', 'Masters', 'Masters', undefined]);
+});
+
+test('no NUL in the iPhone pages: HTML turns it into another character, so an option with one is never recognised (#18)', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.doesNotMatch(readFileSync(new URL('../ui/m/athletes.js', import.meta.url), 'utf8'), /\\u0000|\0/);
+});

@@ -4,7 +4,7 @@ import { openSheet } from './sheet.js';
 import { esc } from '../html.js';
 import { t } from './i18n.js';
 
-const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
+export const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
 
 /** tiles: [value, label, css colour?]; facts: [label, value]; html: anything more, under the facts. */
 export function openSummary({ title, subtitle, badge = '', tiles = [], facts = [], notes = '', html = '', onEdit = null }) {
