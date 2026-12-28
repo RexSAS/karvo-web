@@ -15,14 +15,29 @@ const KEY = 'karvo.reports';
 export const sentReports = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? []; } catch { return []; } };
 const rememberReport = r => { try { localStorage.setItem(KEY, JSON.stringify([r, ...sentReports()])); } catch {} };
 
-/** Read through the relay (fresh, and not GitHub's 60 anonymous reads an hour per connection): { open, replies }. */
+const update = (n, change) => { try { localStorage.setItem(KEY, JSON.stringify(sentReports().map(r => (r.n === n ? { ...r, ...change } : r)))); } catch {} };
+/** Is there an answer from Karvo not shown yet in My reports? ([answers] found so far, [seen] of them.) */
+export const hasNewAnswer = (reports = sentReports()) => reports.some(r => (r.answers ?? 0) > (r.seen ?? 0));
+
+/** Looks for answers to the reports My reports lists, at most every 15 minutes (each one is two GitHub reads on the relay's token). */
+export async function checkAnswers() {
+  const list = sentReports().slice(0, 10), CHECKED = 'karvo.reportsChecked';
+  try {
+    if (!list.length || Math.abs(Date.now() - Number(localStorage.getItem(CHECKED))) < 15 * 60e3) return;
+    await Promise.all(list.map(async r => update(r.n, { answers: (await reportStatus(r.n, String)).answers })));
+    localStorage.setItem(CHECKED, Date.now());
+  } catch {} // offline: at the next opening
+}
+
+/** Read through the relay (fresh, and not GitHub's 60 anonymous reads an hour per connection): { open, replies, answers }. */
 async function reportStatus(n, t) {
   const r = await fetch(`${ENDPOINT}/${n}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const { open, comments } = await r.json();
   // The reporter's comments from the Android app end with this line (posted with the same token as the answers).
   const MARK = '_Reply from the reporter in Karvo._';
-  return { open, replies: comments.map(c => {
+  // Anyone can comment on GitHub: only Karvo's own count as answers.
+  return { open, answers: comments.filter(c => c.author === 'RexSAS' && !c.body.trim().endsWith(MARK)).length, replies: comments.map(c => {
     const body = c.body.trim(), mine = body.endsWith(MARK);
     return { author: mine ? t('reportYou') : c.author === 'RexSAS' ? 'Karvo' : c.author, body: mine ? body.slice(0, -MARK.length).trim() : body, date: c.date };
   }) };
@@ -48,6 +63,7 @@ export async function showMyReports(root, t, close) {
         ? s.replies.map(c => `<div style="background:var(--s4,rgba(127,127,127,.12));border-radius:8px;padding:8px;margin-top:6px">
             <div style="color:var(--muted);font-size:12px">${esc(c.author)} · ${esc(c.date)}</div><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`).join('')
         : `<div style="font-size:13px">${esc(t('reportNoReplies'))}</div>`;
+      update(r.n, { answers: s.answers, seen: s.answers });
     } catch {
       el.querySelector('[data-state]').textContent = '?';
       form.querySelector('.err').textContent = t('myReportsFailed');

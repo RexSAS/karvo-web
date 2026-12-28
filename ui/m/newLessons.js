@@ -37,11 +37,11 @@ const withMinutes = (d, n) => Object.assign(d, { h: String(Math.floor(n / 60)), 
 
 let open = false;
 
-/** [kept]: what an earlier page had not saved when iOS closed the app ({ date, asking, drafts: [{ at, draft }] }). */
+/** [kept]: what an earlier page had not saved when iOS closed the app ({ date, asking, drafts: [{ date, at, draft }] }). */
 export function openNewLessons(state, actions, kept = null) {
   if (open) return;
   open = true;
-  const s = { date: kept?.date ?? today(), items: [], asking: kept?.asking ?? null, openKey: null, month: null };
+  const s = { date: kept?.date ?? today(), items: [], others: new Map(), asking: kept?.asking ?? null, openKey: null, month: null };
   let nextKey = 1, writes = 0, closed = false, snapshot = state.snapshot;
   const el = document.createElement('div');
   el.className = 'm-new'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', t('newLessons'));
@@ -52,19 +52,21 @@ export function openNewLessons(state, actions, kept = null) {
 
   const pay = () => payOf(snapshot);
   const rate = id => pay().rateOf({ rateId: id });
-  const drafts = () => s.items.filter(i => i.draft).map(i => i.draft);
+  // s.others: the rows of the other days that have new lessons, by date; each stays on its day until Save.
+  const days = () => [...s.others, [s.date, s.items]];
+  const drafts = () => days().flatMap(([, items]) => items.filter(i => i.draft).map(i => i.draft));
   const unsaved = () => drafts().length + (s.asking?.draft.student.trim() ? 1 : 0);
   const questions = () => ['name', 'hours', ...(pay().rates.length > 1 ? ['rate'] : []), 'notes'];
 
   /** Kept until saved or left, in case iOS closes the app in the background. */
   const remember = () => {
-    const left = unsaved() && { date: s.date, asking: s.asking, drafts: s.items.flatMap((i, at) => (i.draft ? [{ at, draft: i.draft }] : [])) };
+    const left = unsaved() && { date: s.date, asking: s.asking, drafts: days().flatMap(([date, items]) => items.flatMap((i, at) => (i.draft ? [{ date, at, draft: i.draft }] : []))) };
     (left ? state.store.saveKey('newLessons', left) : state.store.removeKey('newLessons')).catch(() => {});
   };
 
   /* ---- The day ---- */
   function drawDay() {
-    const now = today(), withLessons = new Set(snapshot.lessons.map(l => l.date));
+    const now = today(), withLessons = new Set([...s.others.keys(), ...snapshot.lessons.map(l => l.date)]);
     const cell = (d, named) => `<button class="n-cell${d === now ? ' today' : d > now ? ' ahead' : ''}" data-day="${d}" aria-pressed="${d === s.date}" aria-label="${esc(day(d, { weekday: 'long', day: 'numeric', month: 'long' }))}${withLessons.has(d) ? ', ' + esc(t('dayHasLessons')) : ''}">
       ${named ? `<small>${esc(day(d, { weekday: 'short' }))}</small>` : ''}<span>${Number(d.slice(8))}</span><i class="${withLessons.has(d) ? 'on' : ''}"></i></button>`;
     const name = s.date === now ? t('today') : s.date === addDays(now, -1) ? t('yesterday') : capital(day(s.date, { weekday: 'long' }));
@@ -84,13 +86,20 @@ export function openNewLessons(state, actions, kept = null) {
     s.month = null;
     const way = d > s.date ? 1 : -1, moved = d !== s.date;
     if (moved) {
+      if (s.items.some(i => i.draft)) s.others.set(s.date, s.items);
       s.date = d; s.openKey = null;
-      s.items = [...savedRows(d), ...s.items.filter(i => i.draft)];
+      s.items = dayRows(d, s.others.get(d)); s.others.delete(d);
     }
     resize($('.n-day'), drawDay);
-    if (moved) { drawRows(false); slideIn(rows, way); drawSave(); }
+    if (moved) { drawRows(false); slideIn(rows, way); drawSave(); if (!s.asking) drawBox(); remember(); }
   }
-  const savedRows = d => followDay([], snapshot.lessons.filter(l => l.date === d), saved => ({ key: nextKey++, saved }));
+  const dayRows = (d, items = []) => followDay(items, snapshot.lessons.filter(l => l.date === d), saved => ({ key: nextKey++, saved }));
+  /** Puts a new lesson on its day, which may not be the one shown. */
+  const putOn = (d, at, item) => {
+    if (d !== s.date && !s.others.has(d)) s.others.set(d, dayRows(d));
+    const items = d === s.date ? s.items : s.others.get(d);
+    items.splice(Math.min(at, items.length), 0, item);
+  };
 
   /* ---- Its lessons ---- */
   /** Rows keep their element, so an open one keeps its keyboard while others come, go or move. */
@@ -154,7 +163,7 @@ export function openNewLessons(state, actions, kept = null) {
     s.items.forEach(i => { if (i.draft) drawRow(i); });
   }
   function remove(item) {
-    const at = s.items.indexOf(item);
+    const at = s.items.indexOf(item), date = s.date;
     if (at < 0) return;
     s.items.splice(at, 1);
     if (s.openKey === item.key) s.openKey = null;
@@ -162,8 +171,8 @@ export function openNewLessons(state, actions, kept = null) {
     if (item.saved) actions.deleteLessons([item.saved.id]).catch(() => { alert(t('saveFailed')); refresh(); });
     else actions.toast(t('lessonRemoved'), t('undo'), () => {
       if (closed) return;
-      s.items.splice(Math.min(at, s.items.length), 0, item);
-      drawRows(); drawBox(); drawSave(); remember();
+      putOn(date, at, item);
+      drawDay(); drawRows(); drawBox(); drawSave(); remember();
     });
   }
   /** Saved lessons keep a new order at once, new ones on Save. */
@@ -348,7 +357,8 @@ export function openNewLessons(state, actions, kept = null) {
     writes++; // the day stays as it is while it's saved
     const many = pay().rates.length > 1;
     try {
-      const ids = await state.source.saveDay(s.items.map(({ saved, draft: d }) => saved ?? { date: s.date, durationMinutes: minutesOf(d), student: properName(d.student.trim()),
+      const all = days().sort(([a], [b]) => b.localeCompare(a)).flatMap(([date, items]) => items.map(i => ({ ...i, date })));
+      const ids = await state.source.saveDay(all.map(({ saved, draft: d, date }) => saved ?? { date, durationMinutes: minutesOf(d), student: properName(d.student.trim()),
         notes: d.notes.trim() || null, paidOn: null, rateId: many ? rate(d.rateId)?.id ?? null : null }));
       close();
       actions.toast(tn('lessonsSaved', ids.length), t('undo'), () => state.source.deleteLessons(ids).catch(() => alert(t('saveFailed'))), () => actions.lessonsKept(ids.length));
@@ -387,13 +397,13 @@ export function openNewLessons(state, actions, kept = null) {
   function refresh() {
     if (closed || writes || lift) return;
     snapshot = state.snapshot;
-    s.items = followDay(s.items, snapshot.lessons.filter(l => l.date === s.date), saved => ({ key: nextKey++, saved }));
+    s.items = dayRows(s.date, s.items);
     drawDay(); drawRows(); drawSave();
     if (!s.asking) drawBox();
   }
 
-  s.items = savedRows(s.date);
-  kept?.drafts.forEach(({ at, draft }) => s.items.splice(Math.min(at, s.items.length), 0, { key: nextKey++, draft }));
+  s.items = dayRows(s.date);
+  kept?.drafts.forEach(({ date = s.date, at, draft }) => putOn(date, at, { key: nextKey++, draft }));
   document.body.append(el);
   document.body.classList.add('m-new-open');
   drawDay(); drawRows(false); drawBox(); drawSave();

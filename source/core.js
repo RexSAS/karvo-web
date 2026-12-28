@@ -51,7 +51,7 @@ export function createSource({ status, canEdit, initial, store = null, strict = 
     /** Replace the snapshot: `next` is a value or a function of the latest snapshot (the phone side of the link). */
     apply: next => serial(() => commit(typeof next === 'function' ? next(snapshot) : next)),
     addLesson: edit((ls, l) => [...ls, { ...l, id: nextId(ls) }]),
-    /** The New lessons page: a day's lessons in their order, those without an id added. Returns the new ids. */
+    /** The New lessons page: the lessons of one or more days in their order, those without an id added. Returns the new ids. */
     saveDay: async order => { if (!canEdit) throw new Error('read-only'); return serial(async () => { const { lessons, ids } = saveDay(snapshot.lessons, order); await commit({ ...snapshot, lessons }); return ids; }); },
     updateLesson: edit((ls, l) => ls.map(x => x.id === l.id ? l : x)),
     deleteLesson: edit((ls, id) => ls.filter(x => x.id !== id)),

@@ -30,6 +30,7 @@ import { loadUsage, usageAccepted, setUsage, syncUsage, openPrivacyNote } from '
 import { shareAsk } from '../../domain/share.js';
 import { openShareAsk } from './share.js';
 import { fetchNews, openBigNews, renderNews } from './news.js';
+import { checkAnswers, hasNewAnswer, showMyReports } from '../report.js';
 import { renderAthletes, renderSetup, renderAthlete, openSessionForm, ATHLETE_ICON } from './athletes.js';
 import { videoKey } from './videos.js';
 import { shareFile } from '../files.js';
@@ -297,8 +298,10 @@ function render({ keepFocus = false } = {}) {
   screen.querySelector('.m-sub').textContent = '';
   const banner = screen.querySelector('.m-banner-slot'), online = onlineBanner();
   const todays = eventsOn(state.snapshot.events, today()).map(e => e.text).join(' · ');
-  banner.innerHTML = (todays ? `<div class="m-banner m-today" role="status"><span>${esc(t('eventToday', todays))}</span></div>` : '') + (online ? `<div class="m-banner" role="status"><span>${esc(online[0])}</span><button data-online>${esc(online[1])}</button>${online[3] ? `<button data-later aria-label="${esc(t('close'))}">✕</button>` : ''}</div>` : r.banner && !onlineWorks() && !state.real
+  const answer = state.tab === 'lessons' && !cal && !state.real && hasNewAnswer();
+  banner.innerHTML = (answer ? `<div class="m-banner" role="status"><span>${esc(t('reportAnswered'))}</span><button data-answer>${esc(t('reportAnsweredSee'))}</button></div>` : '') + (todays ? `<div class="m-banner m-today" role="status"><span>${esc(t('eventToday', todays))}</span></div>` : '') + (online ? `<div class="m-banner" role="status"><span>${esc(online[0])}</span><button data-online>${esc(online[1])}</button>${online[3] ? `<button data-later aria-label="${esc(t('close'))}">✕</button>` : ''}</div>` : r.banner && !onlineWorks() && !state.real
     ? `<div class="m-banner" role="status"><span>${esc(backupLine(r))}</span><button data-backup>${esc(t('backupNow'))}</button></div>` : '');
+  banner.querySelector('[data-answer]')?.addEventListener('click', () => { const s = openSheet('<form novalidate></form>'); showMyReports(s.el, t, s.close).then(() => render()); });
   banner.querySelector('[data-online]')?.addEventListener('click', () => online[2]());
   banner.querySelector('[data-later]')?.addEventListener('click', () => saveMeta({ ...state.meta, onlineAskedAt: new Date().toISOString() }));
   banner.querySelector('[data-backup]')?.addEventListener('click', () => actions.backupNow());
@@ -430,8 +433,9 @@ export async function startIphone() {
   if (welcome) openSeasonWelcome(welcome);
   await startOnline(state, actions);
   sweepFiles().catch(() => {});
-  refreshNews();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshNews(); syncUsage(state, APP_VERSION, onlineWorks()); } });
+  const lookForNews = () => { refreshNews(); checkAnswers().then(() => { if (hasNewAnswer()) render({ keepFocus: true }); }); };
+  lookForNews();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lookForNews(); syncUsage(state, APP_VERSION, onlineWorks()); } });
   state.links = await startLinks(state, actions);
   syncUsage(state, APP_VERSION, onlineWorks());
   // New lessons not saved when iOS closed the app: their page comes back with them.

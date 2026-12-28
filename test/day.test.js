@@ -27,6 +27,12 @@ test('saving a day keeps the order, changes nothing else, and leaves other days 
   assert.deepEqual(lessons.find(l => l.id === 9), other);
   assert.equal(new Set(lessons.map(l => l.id)).size, 5);
 });
+test('several days saved at once: each lesson keeps its date and each day its order', () => {
+  const { lessons, ids } = saveDay([L(1, 'Old'), L(2, 'Sat', '2026-12-19')], [L(0, 'New'), { id: 1 }, { id: 2 }, L(0, 'NewSat', '2026-12-19')]);
+  const on = d => names(lessons.filter(l => l.date === d));
+  assert.deepEqual([on('2026-12-20'), on('2026-12-19')], [['New', 'Old'], ['Sat', 'NewSat']]);
+  assert.deepEqual(ids.map(id => lessons.find(l => l.id === id).student), ['New', 'NewSat']);
+});
 test('rows follow changes made elsewhere; unsaved ones stay', () => {
   const items = [{ key: 1, saved: L(5, 'A') }, { key: 2, draft: {} }, { key: 3, saved: L(3, 'B') }];
   const now = followDay(items, [L(4, 'C'), L(3, 'B2')], saved => ({ key: 9, saved }));

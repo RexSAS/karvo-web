@@ -38,8 +38,8 @@ export function followDay(items, day, newItem) {
 }
 
 /**
- * Adds the new lessons (no id) of a day and stores the day in this order, top of the list first. Lists sort a day by id,
- * newest first, so the day's own ids are handed out again; nothing else in a lesson changes. ids: those of the new ones.
+ * Adds the new lessons (no id) of one or more days and stores them in this order, top of the list first. Lists sort a day by id,
+ * newest first, so these lessons' own ids are handed out again; nothing else in a lesson changes. ids: those of the new ones.
  */
 export function saveDay(lessons, order) {
   let next = Math.max(0, ...lessons.map(l => l.id)) + 1;
