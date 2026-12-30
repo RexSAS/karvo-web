@@ -181,3 +181,11 @@ test('the PC gets the Athletes while they are on, and the videos streamed by pie
   await source.apply(d => ({ ...d, racers: { ...d.racers, on: false } })); await tick();
   assert.equal(c.sent.findLast(m => m.t === 'snapshot').racers, undefined);
 });
+
+test('a day holds at most 24 hours', () => {
+  const on = (o = {}) => ({ lesson: lesson({ date: '2026-01-05', ...o }) });
+  assert.equal(refused(data(), 'addLesson', on({ durationMinutes: 1381 })), 'DayTooLong');
+  const d = applyCommand(data(), 'addLesson', on({ durationMinutes: 1380 }), text).data;
+  assert.equal(refused(d, 'updateLesson', on({ id: 1, durationMinutes: 61 })), 'DayTooLong');
+  assert.equal(applyCommand(d, 'updateLesson', on({ id: 1, durationMinutes: 60, student: 'Anna B' }), text).data.lessons.length, 2);
+});

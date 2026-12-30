@@ -1,6 +1,6 @@
 // Right column: the selected month's hours, money and payment, plus everything still unpaid.
 import { payOf } from '../domain/rates.js';
-import { formatHours, monthOf, today, todayIn, addMonths } from '../domain/dates.js';
+import { bigHours, formatHours, monthOf, today, todayIn, addMonths } from '../domain/dates.js';
 import { paidStatus, monthPaidOn, unpaidTotals } from '../domain/paid.js';
 import { students, seasonStats, lifetimeStats } from '../domain/stats.js';
 import { seasonOf } from '../domain/seasons.js';
@@ -33,7 +33,7 @@ export function renderOverview(el, { snapshot, view, showMoney, source }, action
   const season = seasonOf(view + '-01', snapshot.seasonStartMonth), seasonMin = seasonStats(lessons, season).minutes, badge = badgeProgress(seasonMin).earned;
   el.innerHTML = `<h2>Overview · ${monthName(view, { month: 'short', year: 'numeric' })}</h2>
     <div class="scroll">
-      <div class="kpi"><div class="row"><div><div class="l">Hours</div><div class="v">${formatHours(minutes).replace(/ (h|min)/g, '<small> $1</small>')}</div></div>
+      <div class="kpi"><div class="row"><div><div class="l">Hours</div><div class="v">${bigHours(minutes)}</div></div>
         <button class="badge-btn" data-badges title="Season badges">${badgeSvg(badge)}<span>${badge ? badgeTitle(badge) : 'No badge yet'}</span></button></div></div>
       <div class="kpi"><div class="l">Earned</div><div class="row"><span class="v">${moneyHtml(pay.earnings(inMonth))}</span>
         <button class="icon-btn" data-eye aria-pressed="${showMoney}" aria-label="${showMoney ? 'Hide' : 'Show'} money" title="${showMoney ? 'Hide' : 'Show'} money">${showMoney ? EYE_OFF : EYE}</button></div></div>

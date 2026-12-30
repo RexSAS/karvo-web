@@ -11,7 +11,7 @@ import { createPhoneLink } from '../link/phoneSide.js';
 import { createSource } from '../source/core.js';
 import { demoLessons } from '../source/demo.js';
 
-const EN = { StudentBlank: 'Enter a student name', DurationZero: 'Duration must be more than 0', DurationTooLong: 'Max 24 hours',
+const EN = { StudentBlank: 'Enter a student name', DurationZero: 'Duration must be more than 0', DurationTooLong: 'Max 24 hours', DayTooLong: 'Max 24 hours in a day, with its other lessons',
   MinutesOver59: 'Minutes must be 0–59', lessonGone: 'That lesson no longer exists',
   phoneNotEmpty: 'This phone already has lessons, so nothing was restored', invalidRate: 'Enter a rate like 30 or 27.50',
   invalidMonth: 'Pick a month from January to December', invalidData: "The phone couldn't read that change",

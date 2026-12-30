@@ -3,7 +3,7 @@ import { BADGES, badgeProgress } from '../../domain/badges.js';
 import { seasonOf, seasonLabel, seasonMonths } from '../../domain/seasons.js';
 import { studentDetail } from '../../domain/stats.js';
 import { payOf } from '../../domain/rates.js';
-import { formatHours, kevinIdle, monthOf, today } from '../../domain/dates.js';
+import { bigHours, formatHours, kevinIdle, monthOf, today } from '../../domain/dates.js';
 import { badgeSvg } from '../badge.js';
 import { moneyHtml, paintMoney } from '../money.js';
 import { areaChart } from '../stats.js';
@@ -52,7 +52,7 @@ export function renderStudent(view, state, actions) {
   const d = studentDetail(lessons, state.page.key, today(), seasonStartMonth);
   if (!d) { view.innerHTML = `<p class="m-note">${esc(t('studentGone'))}</p>`; return; }
   view.innerHTML = `<div class="m-card m-hero m-student"><div class="m-kpis">
-      <div><div class="l">${esc(t('totalHours'))}</div><div class="v">${formatHours(d.totalMinutes).replace(/ (h|min)/g, '<small> $1</small>')}</div></div>
+      <div><div class="l">${esc(t('totalHours'))}</div><div class="v">${bigHours(d.totalMinutes)}</div></div>
       <div><div class="l">${esc(t('lessons'))}</div><div class="v">${d.lessonCount}</div></div>
       <div><div class="l">${esc(t('avgLesson'))}</div><div class="v">${formatHours(d.averageMinutes)}</div></div>
       ${pay.isSet ? `<div><div class="l">${esc(t('earnings'))}</div><div class="v">${moneyHtml(pay.earnings(d.months.flatMap(m => m.lessons)), 'gold')}</div></div>` : ''}

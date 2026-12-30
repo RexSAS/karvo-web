@@ -4,7 +4,7 @@ import { seasonOf, seasonLabel } from '../../domain/seasons.js';
 import { lessonsInScope } from './overview.js';
 import { rateMarkHtml, rateFlagsHtml, readRateFlag, rateChipsHtml } from '../rates.js';
 import { formatHours, monthOf, today } from '../../domain/dates.js';
-import { validateLesson, parseDurationField } from '../../domain/validate.js';
+import { otherMinutes, validateLesson, parseDurationField } from '../../domain/validate.js';
 import { filterLessons, properName } from '../../domain/stats.js';
 import { paidStatus } from '../../domain/paid.js';
 import { upcomingDays, MAX_EVENT } from '../../domain/events.js';
@@ -220,7 +220,7 @@ export function openLessonSheet({ lesson = null, names, pay, onSave, onDelete, p
     e.preventDefault();
     const student = $('#ml-student').value, h = parseDurationField($('#ml-h').value), m = parseDurationField($('#ml-m').value), date = $('#ml-date').value;
     if (Number.isNaN(h) || Number.isNaN(m)) { err.textContent = t('useWholeNumbers'); return; }
-    const errors = validateLesson(student, h, m);
+    const errors = validateLesson(student, h, m, otherMinutes(lessons, date, h * 60 + m, lesson));
     if (!date) { err.textContent = t('pickDate'); return; }
     if (errors.length) { err.textContent = errors.map(x => t(x)).join(' · '); return; }
     run(() => onSave({ ...(lesson ?? { paidOn: null }), date, student: properName(student.trim()), durationMinutes: h * 60 + m, notes: $('#ml-notes').value.trim() || null,

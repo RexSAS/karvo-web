@@ -2,7 +2,7 @@
 // Used by the iPhone web app and by tools/fake-phone.mjs.
 import { markPaid, markUnpaid } from '../domain/paid.js';
 import { planImport } from '../domain/importPlan.js';
-import { validateLesson, MAX_DURATION_MINUTES } from '../domain/validate.js';
+import { otherMinutes, validateLesson, MAX_DURATION_MINUTES } from '../domain/validate.js';
 import { properName } from '../domain/stats.js';
 import { hasData, isFresh, makeBackup, readBackup } from '../domain/backup.js';
 import { partsReader, toParts } from './pack.js';
@@ -32,6 +32,12 @@ function checkLesson(l, text) {
   return { id: l.id, date: l.date, durationMinutes: m, student: properName(l.student.trim()), notes: l.notes?.trim() || null, paidOn: l.paidOn ?? null, rateId: l.rateId ?? null };
 }
 
+/** With the lesson [l] (changing [old]) its day must stay within 24 hours. */
+function checkDay(l, lessons, old, text) {
+  if (validateLesson(l.student, 0, l.durationMinutes, otherMinutes(lessons, l.date, l.durationMinutes, old)).includes('DayTooLong')) throw new Refused(text('DayTooLong'));
+  return l;
+}
+
 function checkEvent(e, text) {
   if (!e || typeof e !== 'object' || !isDate(e.date) || typeof e.text !== 'string' || !e.text.trim() || e.text.trim().length > MAX_EVENT)
     throw new Refused(text('invalidData'));
@@ -47,11 +53,12 @@ export function applyCommand(data, op, args, text) {
   const month = m => { if (typeof m !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) throw new Refused(text('invalidData')); return m; };
   const list = () => { if (!Array.isArray(a.lessons)) throw new Refused(text('invalidData')); return a.lessons.map(l => checkLesson(l, text)); };
   switch (op) {
-    case 'addLesson': return { data: { ...data, lessons: [...lessons, ...withIds(lessons, [checkLesson(a.lesson, text)])] } };
+    case 'addLesson': return { data: { ...data, lessons: [...lessons, ...withIds(lessons, [checkDay(checkLesson(a.lesson, text), lessons, null, text)])] } };
     case 'updateLesson': {
       const l = checkLesson(a.lesson, text);
       const old = lessons.find(x => x.id === l.id);
       if (!old) throw new Refused(text('lessonGone'));
+      checkDay(l, lessons, old, text);
       // A PC from before rates sends no rateId: the lesson keeps its rate.
       const kept = 'rateId' in a.lesson ? l : { ...l, rateId: old.rateId ?? null };
       return { data: { ...data, lessons: lessons.map(x => x.id === l.id ? kept : x) } };

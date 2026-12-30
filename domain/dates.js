@@ -22,6 +22,12 @@ export function formatHours(minutes) {
   return h ? `${h} h ${m}` : `${m} min`;
 }
 
+/** The big total, as HTML: the hours large, the minutes small at their bottom right ("132 h 30"). */
+export function bigHours(minutes) {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return h || !m ? `${h}<small> h${m ? ` ${m}` : ''}</small>` : `${m}<small> min</small>`;
+}
+
 /** Today in another time zone (the phone's setting), falling back to this computer's today. */
 export function todayIn(timeZone, at = new Date()) {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at); }

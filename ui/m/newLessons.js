@@ -31,8 +31,10 @@ const slideIn = (el, way) => glide(el, [{ opacity: 0, transform: `translateX(${w
 const day = (d, options) => new Date(d + 'T12:00').toLocaleDateString(locale(), options);
 const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
 const minutesOf = d => Number(d.h || 0) * 60 + Number(d.m || 0);
-const errorsOf = d => validateLesson(d.student, Number(d.h || 0), Number(d.m || 0));
-const lengthErrors = d => errorsOf(d).filter(e => e !== 'StudentBlank');
+/** [items]: the rows of its day, for the 24 hours a day holds. */
+const errorsOf = (d, items) => validateLesson(d.student, Number(d.h || 0), Number(d.m || 0),
+  items.reduce((n, i) => n + (i.draft === d ? 0 : i.draft ? minutesOf(i.draft) : i.saved.durationMinutes), 0));
+const lengthErrors = (d, items) => errorsOf(d, items).filter(e => e !== 'StudentBlank');
 const withMinutes = (d, n) => Object.assign(d, { h: String(Math.floor(n / 60)), m: String(n % 60) });
 
 let open = false;
@@ -91,7 +93,7 @@ export function openNewLessons(state, actions, kept = null) {
       s.items = dayRows(d, s.others.get(d)); s.others.delete(d);
     }
     resize($('.n-day'), drawDay);
-    if (moved) { drawRows(false); slideIn(rows, way); drawSave(); if (!s.asking) drawBox(); remember(); }
+    if (moved) { drawRows(false); slideIn(rows, way); drawSave(); if (!s.asking || s.asking.q === 'hours') drawBox(); remember(); }
   }
   const dayRows = (d, items = []) => followDay(items, snapshot.lessons.filter(l => l.date === d), saved => ({ key: nextKey++, saved }));
   /** Puts a new lesson on its day, which may not be the one shown. */
@@ -130,7 +132,7 @@ export function openNewLessons(state, actions, kept = null) {
     const d = item.draft, name = d ? d.student : item.saved.student, r = rate(d ? d.rateId : item.saved.rateId), many = pay().rates.length > 1;
     const about = [many && r?.title, (d ? d.notes : item.saved.notes ?? '').trim().replace(/\n/g, ' ')].filter(Boolean).join(' · ');
     row.style.setProperty('--trail', r ? rateCss(r.color) : 'var(--primary)');
-    row.querySelector('.n-main').innerHTML = `<span class="who">${esc(name)}${about ? `<small>${esc(about)}</small>` : ''}</span><span class="dur${d && lengthErrors(d).length ? ' bad' : ''}">${formatHours(d ? minutesOf(d) : item.saved.durationMinutes)}</span>`;
+    row.querySelector('.n-main').innerHTML = `<span class="who">${esc(name)}${about ? `<small>${esc(about)}</small>` : ''}</span><span class="dur${d && lengthErrors(d, s.items).length ? ' bad' : ''}">${formatHours(d ? minutesOf(d) : item.saved.durationMinutes)}</span>`;
     const end = row.querySelector('.n-end');
     end.innerHTML = d ? `<button class="m-icon" data-remove aria-label="${esc(t('removeLessonOf', name))}">${CROSS}</button>` : `<span class="n-check" role="img" aria-label="${esc(t('lessonIsSaved'))}">${CHECK}</span>`;
     const edit = row.querySelector('.n-edit'), show = !!d && s.openKey === item.key;
@@ -144,7 +146,7 @@ export function openNewLessons(state, actions, kept = null) {
     const d = item.draft;
     edit.innerHTML = `<div class="n-glass"><label for="n-e-name">${esc(t('student'))}</label><input id="n-e-name" class="m-input" autocomplete="off" autocapitalize="words" value="${esc(d.student)}">
       ${hoursHtml(d)}${rateChips(d.rateId, null)}<label for="n-e-notes">${esc(t('notes'))}</label><textarea id="n-e-notes" class="m-input" rows="2">${esc(d.notes)}</textarea><div class="m-err" role="alert"></div></div>`;
-    const changed = () => { drawRow(item); drawSave(); remember(); edit.querySelector('.m-err').textContent = errorsOf(d).map(e => t(e)).join(' · '); };
+    const changed = () => { s.items.forEach(i => { if (i.draft) drawRow(i); }); drawSave(); remember(); edit.querySelector('.m-err').textContent = errorsOf(d, s.items).map(e => t(e)).join(' · '); };
     const name = edit.querySelector('#n-e-name');
     fixNameLive(name);
     name.addEventListener('input', () => { d.student = name.value; changed(); });
@@ -303,7 +305,7 @@ export function openNewLessons(state, actions, kept = null) {
       // A known student keeps the spelling used before.
       draft.student = properName(lastWith(snapshot.lessons, draft.student)?.student.trim() ?? draft.student.trim());
     }
-    if (q === 'hours' && lengthErrors(draft).length) return;
+    if (q === 'hours' && lengthErrors(draft, s.items).length) return;
     const after = all[all.indexOf(q) + 1];
     if (after) s.asking.q = after;
     else { s.items.push({ key: nextKey++, draft }); s.asking = null; }
@@ -320,7 +322,7 @@ export function openNewLessons(state, actions, kept = null) {
         <button type="button" class="m-icon" data-cancel aria-label="${esc(t('cancelLesson'))}">${CROSS}</button></div>
       <div class="n-q">${so ? `<p class="m-note">${esc(so)}</p>` : ''}<h3>${esc(q === 'name' ? t('askName') : q === 'hours' ? t('askHours', d.student) : q === 'rate' ? t('askRate') : t('askNotes'))}</h3>
       ${q === 'name' ? `<input id="n-name" class="m-input" aria-label="${esc(t('student'))}" placeholder="${esc(t('student'))}" autocomplete="off" autocapitalize="words" enterkeyhint="next" value="${esc(d.student)}"><div class="m-picks" data-names></div>${button(t('tourNext'), !d.student.trim())}`
-        : q === 'hours' ? `${hoursHtml(d)}<div class="m-err" role="alert"></div>${button(t('tourNext'), lengthErrors(d).length > 0)}`
+        : q === 'hours' ? `${hoursHtml(d)}<div class="m-err" role="alert"></div>${button(t('tourNext'))}`
         : q === 'rate' ? rateChips(d.rateId, last ? rate(last.rateId)?.id : null)
         : `<textarea id="n-notes" class="m-input" aria-label="${esc(t('notes'))}" placeholder="${esc(t('notes'))}" rows="3">${esc(d.notes)}</textarea>${button(t(d.notes.trim() ? 'tourDone' : 'noNotes'))}`}</div></form>`;
     const go = box.querySelector('.n-next'), err = box.querySelector('.m-err');
@@ -336,20 +338,22 @@ export function openNewLessons(state, actions, kept = null) {
       suggest();
       input.focus({ preventScroll: true });
     }
+    // "No hours yet" is only worth saying about a lesson that had some.
+    const check = () => { const wrong = lengthErrors(d, s.items); go.disabled = wrong.length > 0; err.textContent = wrong.filter(e => e !== 'DurationZero').map(e => t(e)).join(' · '); };
     if (q === 'hours') wireHours(box, d, {
       last: last?.durationMinutes, onPick: next, onError: m => { err.textContent = m; },
-      // "No hours yet" is only worth saying about a lesson that had some.
-      onChange: () => { const wrong = lengthErrors(d); go.disabled = wrong.length > 0; err.textContent = wrong.filter(e => e !== 'DurationZero').map(e => t(e)).join(' · '); remember(); },
+      onChange: () => { check(); remember(); },
     });
+    if (q === 'hours') check(); // already answered, maybe for another day
     if (q === 'rate') box.querySelectorAll('[data-rate]').forEach(b => { b.onclick = () => { d.rateId = Number(b.dataset.rate); next(); }; });
     if (q === 'notes') box.querySelector('#n-notes').oninput = e => { d.notes = e.target.value; go.textContent = t(d.notes.trim() ? 'tourDone' : 'noNotes'); remember(); };
   }
 
   /* ---- Save and leave ---- */
   function drawSave() {
-    const all = drafts(), b = $('.n-save button');
+    const all = drafts(), b = $('.n-save button'), wrong = days().some(([, items]) => items.some(i => i.draft && errorsOf(i.draft, items).length));
     b.textContent = all.length ? tn('saveLessons', all.length, formatHours(all.reduce((n, d) => n + minutesOf(d), 0))) : t('save');
-    b.disabled = !!s.asking || !all.length || all.some(d => errorsOf(d).length);
+    b.disabled = !!s.asking || !all.length || wrong;
     $('.n-save').hidden = !!s.asking; // the keyboard needs the room, and Save waits for the answers anyway
   }
   $('.n-save button').onclick = async e => {

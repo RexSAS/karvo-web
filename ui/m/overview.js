@@ -2,7 +2,7 @@
 // still to be paid), three tiles, the last 6 months as a ridge, the top students' podium, busiest days, seasons and months;
 // and the month page.
 import { payOf } from '../../domain/rates.js';
-import { formatHours, monthOf, today, addMonths, weekdayIndex } from '../../domain/dates.js';
+import { bigHours, formatHours, monthOf, today, addMonths, weekdayIndex } from '../../domain/dates.js';
 import { paidStatus, monthPaidOn, unpaidTotals } from '../../domain/paid.js';
 import { seasonOf, seasonLabel, seasonMonths } from '../../domain/seasons.js';
 import { lastSeasonToDate, studentKey } from '../../domain/stats.js';
@@ -99,7 +99,7 @@ export function renderOverview(view, state, actions) {
   const label = lifetime ? t('totalHours') : t('season', seasonLabel(season));
   view.innerHTML = `
     <div class="m-card m-total">
-      <div class="top"><div><div class="l">${esc(label.toUpperCase())}</div><div class="v">${formatHours(total).replace(/ (h|min)/g, '<small> $1</small>')}</div></div>
+      <div class="top"><div><div class="l">${esc(label.toUpperCase())}</div><div class="v">${bigHours(total)}</div></div>
         <button class="m-badge-slot" data-badges aria-label="${esc(t('badges'))}: ${esc(badge ? t('badge_' + badge.id) : t('badgeNone'))}">${badgeSvg(badge, 64)}<span>${esc(badge ? t('badge_' + badge.id) : '')}</span></button></div>
       <div class="horizon"></div>
       <div class="earn">${pay.isSet ? moneyHtml(pay.earnings(inScope), 'gold') : `<button class="gold" data-set-rate>${esc(t('setRate'))}</button>`}${pay.isSet ? eyeButton(state.showMoney) : ''}</div>
@@ -141,7 +141,7 @@ export function renderMonth(view, state, actions) {
   const ls = state.snapshot.lessons.filter(l => monthOf(l.date) === month).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   const ps = paidStatus(ls), partly = ps === 'PARTLY_PAID';
   view.innerHTML = `<div class="m-card m-total">
-      <div class="l">${esc(t('totalHours').toUpperCase())}</div><div class="v">${formatHours(sum(ls)).replace(/ (h|min)/g, '<small> $1</small>')}</div>
+      <div class="l">${esc(t('totalHours').toUpperCase())}</div><div class="v">${bigHours(sum(ls))}</div>
       ${pay.isSet ? `<div class="l" style="margin-top:12px">${esc(t('earnings').toUpperCase())}</div><div class="earn">${moneyHtml(pay.earnings(ls), 'gold')}${eyeButton(state.showMoney)}</div>` : ''}</div>
     ${ls.length ? `<label class="m-card m-paidrow"><input type="checkbox" data-paid-tick ${ps === 'PAID' ? 'checked' : ''}><span><b>${esc(t('paidBySchool'))}</b>
       ${ps === 'PAID' ? `<small>${esc(t('paidOn', new Date(monthPaidOn(ls) + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })))}</small>` : partly ? `<small class="partly">${esc(t('partlyPaid'))}</small>` : ''}</span></label>` : ''}

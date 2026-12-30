@@ -69,11 +69,11 @@ export const actions = {
   },
   add() {
     openLessonDialog({ defaultDate: state.selDay ?? (state.view === monthOf(today()) ? today() : state.view + '-01'),
-      studentNames: students(state.snapshot.lessons).map(s => s.name), readOnly: false, pay: payOf(state.snapshot),
+      lessons: state.snapshot.lessons, studentNames: students(state.snapshot.lessons).map(s => s.name), readOnly: false, pay: payOf(state.snapshot),
       onSave: async l => { await state.source.addLesson(l); actions.selectDay(l.date); } });
   },
   edit(lesson) {
-    openLessonDialog({ lesson, studentNames: students(state.snapshot.lessons).map(s => s.name), readOnly: !state.source.canEdit, pay: payOf(state.snapshot),
+    openLessonDialog({ lesson, lessons: state.snapshot.lessons, studentNames: students(state.snapshot.lessons).map(s => s.name), readOnly: !state.source.canEdit, pay: payOf(state.snapshot),
       onSave: l => state.source.updateLesson(l), onDelete: id => state.source.deleteLesson(id) });
   },
   async importCsv() {
