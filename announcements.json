@@ -1,5 +1,23 @@
 [
   {
+    "id": "instagram-2026-12-31",
+    "title": {
+      "en": "I'm on Instagram!",
+      "it": "Sono su Instagram!"
+    },
+    "text": {
+      "en": "It's me, Kevin. I count ski instructors' hours, now on @karvo.app too.\nFollow me, and tag me in your day on the slopes.",
+      "it": "Sono io, Kevin. Conto le ore dei maestri di sci, ora anche su @karvo.app.\nSeguimi, e taggami nella tua giornata sulle piste."
+    },
+    "button": {
+      "en": "Follow Kevin",
+      "it": "Segui Kevin",
+      "url": "https://www.instagram.com/karvo.app/"
+    },
+    "kevin": "idle",
+    "until": "2027-01-17"
+  },
+  {
     "id": "google-play-2026-12",
     "title": {
       "en": "Karvo is on Google Play!",
