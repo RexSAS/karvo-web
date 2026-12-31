@@ -1,6 +1,6 @@
 [
   {
-    "id": "instagram-2026-12-31",
+    "id": "instagram-poster-2026-12-31",
     "title": {
       "en": "I'm on Instagram!",
       "it": "Sono su Instagram!"
@@ -14,6 +14,7 @@
       "it": "Segui Kevin",
       "url": "https://www.instagram.com/karvo.app/"
     },
+    "big": true,
     "kevin": "idle",
     "until": "2027-01-17"
   },
