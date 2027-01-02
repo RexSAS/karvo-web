@@ -4,3 +4,4 @@ node_modules/
 relay/.wrangler/
 fake-phone*.json
 docs/superpowers/
+.claude/
