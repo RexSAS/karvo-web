@@ -1,6 +1,7 @@
 // Karvo link relay (spec "Relay"): one Durable Object per room forwards opaque, end-to-end encrypted frames
 // between one `pc` and one `phone` socket. It stores only two SHA-256 hashes of the sides' auth tokens.
 import { DurableObject } from 'cloudflare:workers';
+import { relativeTime } from '../../ui/banner.js';
 
 const MAX_FRAME = 1024 * 1024;
 const MAX_PER_SECOND = 20;
@@ -185,6 +186,8 @@ const funnyName = id => {
   return `${FUNNY[n % FUNNY.length]} ${ANIMALS[Math.floor(n / FUNNY.length) % ANIMALS.length]}`;
 };
 
+const ago = at => `<time datetime="${new Date(at).toISOString()}"><b>${relativeTime(at)}</b> (${new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' })})</time>`;
+
 async function statsPage(request, env) {
   if (!env.STATS_PASSWORD) return new Response('Statistics not configured', { status: 503 });
   let given = new Uint8Array();
@@ -192,13 +195,14 @@ async function statsPage(request, env) {
   const digest = bytes => crypto.subtle.digest('SHA-256', bytes);
   if (!crypto.subtle.timingSafeEqual(await digest(given), await digest(new TextEncoder().encode(`rexsas:${env.STATS_PASSWORD}`))))
     return new Response('Password needed', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Karvo statistics", charset="UTF-8"' } });
-  const { week, month, by, phones, backups, links } = await statsOf(env).read();
+  const { updated, week, month, by, phones, backups, links } = await statsOf(env).read();
   const NAMES = { online: 'Online backup', pc: 'PC linked', athletes: 'Athletes', lessons: 'Lessons', lang: 'Language', theme: 'Theme', version: 'Version' };
   const rows = Object.entries(NAMES).map(([k, name]) => `<tr><th scope="row">${name}</th><td>${by[k].map(({ value, n }) => `${value} <b>${Math.round(100 * n / month)}%</b> (${n})`).join(' · ') || '–'}</td></tr>`).join('');
-  const each = phones.map(p => `<tr><th scope="row">${funnyName(p.id)} <small>${p.id.slice(0, 6)}</small></th><td>${new Date(p.at).toISOString().slice(0, 10)}</td>${Object.keys(NAMES).map(k => `<td>${p[k]}</td>`).join('')}</tr>`).join('');
+  const each = phones.map(p => `<tr><th scope="row">${funnyName(p.id)} <small>${p.id.slice(0, 6)}</small></th><td>${ago(p.at)}</td>${Object.keys(NAMES).map(k => `<td>${p[k]}</td>`).join('')}</tr>`).join('');
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Karvo statistics</title>
-<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:62rem;margin:2rem auto;padding:0 1rem}th{text-align:left;font-weight:400;vertical-align:top;padding:.4rem 1.5rem .4rem 0;white-space:nowrap}.each{overflow-x:auto}.each td{padding-right:1.5rem;white-space:nowrap}thead th{font-weight:600}</style>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:76rem;margin:2rem auto;padding:0 1rem}th{text-align:left;font-weight:400;vertical-align:top;padding:.4rem 1.5rem .4rem 0;white-space:nowrap}.each{overflow-x:auto}.each td{padding-right:1.5rem;white-space:nowrap}thead th{font-weight:600}</style>
 <h1>Karvo statistics</h1>
+<p>${updated ? `Last updated ${ago(updated)}, Italian time` : 'No data yet'}</p>
 <table><tr><th scope="row">iPhones</th><td><b>${week}</b> in 7 days · <b>${month}</b> in 30 days</td></tr>
 <tr><th scope="row">Online backups</th><td><b>${backups.total}</b> total · <b>${backups.active}</b> in 30 days</td></tr>
 <tr><th scope="row">PC links</th><td><b>${links.total}</b> total · <b>${links.active}</b> in 30 days (${links.iphone} iPhone, ${links.android} Android)</td></tr></table>
@@ -333,6 +337,8 @@ export class Stats extends DurableObject {
     const now = Date.now(), month = now - 30 * DAY_MS, count = (q, ...a) => this.sql.exec(`SELECT COUNT(*) AS n FROM ${q}`, ...a).one().n;
     const active = kind => count('used WHERE kind = ? AND at > ?', kind, month), iphone = active('iphone'), android = active('android');
     return {
+      // When something last arrived from a phone or a PC link, not when the page was opened.
+      updated: this.sql.exec('SELECT MAX(at) AS at FROM (SELECT at FROM phones UNION ALL SELECT at FROM used)').one().at,
       week: count('phones WHERE at > ?', now - 7 * DAY_MS), month: count('phones WHERE at > ?', month),
       by: Object.fromEntries(Object.keys(STAT_VALUES).map(k => [k, this.sql.exec(`SELECT ${k} AS value, COUNT(*) AS n FROM phones WHERE at > ? GROUP BY ${k} ORDER BY n DESC`, month).toArray()])),
       phones: this.sql.exec('SELECT * FROM phones ORDER BY at DESC LIMIT 500').toArray(),

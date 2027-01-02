@@ -33,15 +33,21 @@ test('only the password opens the page', async () => {
   assert.equal((await page('wrong')).status, 401);
   assert.equal((await page('secret', 'me')).status, 401);
   assert.equal((await page()).status, 200);
+  assert.match(await text(), /No data yet/);
 });
 
 test('an iPhone counts once, with its last settings; anything unexpected is refused', async () => {
   const a = b64url(randomBytes(16)), b = b64url(randomBytes(16));
   assert.deepEqual([await post(usage(a, 'glass', 0)), await post(usage(a, 'night', 12)), await post(usage(b, undefined, 60))], [204, 204, 204]);
   const s = await text();
+  assert.match(s, /Last updated just now \(\d{1,2} \w+ \d{4}, \d{2}:\d{2}\), Italian time/);
+  const updated = async () => /<time datetime="([^"]+)"/.exec(await (await page()).text())[1], first = await updated();
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(await updated(), first); // opening the page is no update
+  assert.equal(await post(usage(b, undefined, 60)), 204); assert.ok(await updated() > first);
   assert.match(s, /iPhones2 in 7 days · 2 in 30 days/);
   assert.match(s, /night 50% \(1\)/); assert.match(s, /glass 50% \(1\)/); assert.match(s, /it 100% \(2\)/);
-  const row = id => new RegExp(`${id.slice(0, 6)}\\d{4}-\\d{2}-\\d{2}(.*)`).exec(s)?.[1];
+  const row = id => new RegExp(`${id.slice(0, 6)}just now \\(\\d{1,2} \\w+ \\d{4}, \\d{2}:\\d{2}\\)(.*)`).exec(s)?.[1];
   assert.match(row(a), /^onoffoff11–50itnightweb-1/); // one row each, the last settings
   const name = s => new RegExp(`([A-Z][a-z]+ [A-Z][a-z]+) ${a.slice(0, 6)}`).exec(s)?.[1];
   assert.ok(name(s)); assert.equal(name(await text()), name(s)); // a funny name that stays
